@@ -367,7 +367,18 @@
   .scroll-list{max-height:min(46vh,420px);overflow-y:auto;padding-right:4px}
 
   /* manage */
-  .cat-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+  .cat-row{display:grid;grid-template-columns:14px 42px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+  .cat-row.off{opacity:.55}
+  .cat-row.drop-target{background:#fff6e6;border-radius:9px}
+  .drag{cursor:grab;color:#c3b3a1;font-size:14px;line-height:1;text-align:center;user-select:none}
+  .drag:active{cursor:grabbing}
+  .cat-emoji{
+    width:42px;height:34px;border-radius:9px;border:1px solid var(--line);background:#fff;
+    font-size:16px;text-align:center;outline:none;cursor:pointer;appearance:none;
+    padding-left:8px;
+  }
+  .cat-emoji:focus{border-color:#d9b48f}
+  .sq.on{background:#e6f6ee;color:#1a8a5f}
   .cat-row:last-child{border-bottom:0}
   .cat-input{width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:650;outline:none;transition:.13s}
   .cat-input:focus{border-color:#d9b48f;box-shadow:0 0 0 3px rgba(224,161,58,.13)}
@@ -455,6 +466,47 @@
   .bt-bar{height:6px;border-radius:99px;background:#efe6d8;overflow:hidden;margin-top:13px}
   .bt-bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--chili-2),var(--chili));transition:width .12s linear}
   .bt-hint{font-size:10.5px;color:var(--muted);margin-top:6px;font-weight:600;letter-spacing:.2px}
+  /* bill editor */
+  .edit-list{display:flex;flex-direction:column;gap:8px}
+  .edit-line{
+    display:grid;grid-template-columns:26px 1fr 26px;gap:9px;align-items:start;
+    background:#fff;border:1px solid var(--line);border-radius:13px;padding:10px;
+  }
+  .el-emoji{font-size:18px;text-align:center;padding-top:2px}
+  .el-name{
+    width:100%;border:0;background:transparent;font-size:13px;font-weight:700;color:var(--ink);
+    padding:2px 0;outline:none;border-bottom:1px dashed transparent;
+  }
+  .el-name:focus{border-bottom-color:#d9b48f}
+  .el-mods{font-size:10.5px;color:var(--muted);margin-top:2px}
+  .el-controls{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+  .edit-line .stepper{background:#f2ebe0;border:1px solid #e8dccd}
+  .edit-line .stepper button{color:#4a3f36}
+  .edit-line .stepper .q{color:var(--ink)}
+  .el-price{
+    display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:700;color:#8b7d6f;
+    background:#f7f2e8;border:1px solid #ece1d0;border-radius:9px;padding:4px 8px;
+  }
+  .el-price input{
+    width:52px;border:0;background:transparent;font-size:12.5px;font-weight:750;color:var(--ink);outline:none;
+  }
+  .el-total{margin-left:auto;font-size:13px;font-weight:800;letter-spacing:-.2px}
+  .x.sm{width:24px;height:24px;border-radius:7px;background:#f6efe4;font-size:11px;color:#9a8b7c;display:grid;place-items:center}
+  .x.sm:hover{background:#fdeee9;color:#c2411f}
+  .edit-totals{background:#faf5ec;border:1px solid #efe4d3;border-radius:13px;padding:12px 14px;margin-top:14px}
+  .edit-totals .trow{color:#8b7d6f}
+  .edit-totals .trow span:last-child{color:#3f362e}
+  .edit-totals .disc-off span:last-child{color:#1f7a5f}
+  .edit-totals .grand{border-top:1px dashed #ddceb8;margin-top:8px;padding-top:9px}
+  .edit-totals .g-lbl{color:#a2937f}
+  .edit-totals .g-val{color:var(--ink);font-size:22px}
+  .pick-row{
+    display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;width:100%;
+    padding:9px 8px;border-radius:10px;border-bottom:1px solid var(--line);text-align:left;transition:.12s;
+  }
+  .pick-row:hover{background:#fff8ec}
+  .pick-nm{font-size:12.5px;font-weight:700}
+  .pick-pr{font-size:12.5px;font-weight:800;color:#4a3f36}
   .char-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
   .char-row:last-child{border-bottom:0}
   .char-uuid{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10px;color:#6d6259;word-break:break-all;line-height:1.4}
@@ -469,6 +521,13 @@
   }
   .warn-note b{color:#5f4413;display:block;margin-bottom:2px;font-size:12px}
   .tb{border:1px solid var(--line);border-radius:12px;background:#fff;margin-top:14px;overflow:hidden}
+  .power-note{
+    margin-top:12px;background:#fdf1ee;border:1px solid #f4d3c8;border-radius:11px;
+    padding:11px 13px;font-size:11px;line-height:1.55;color:#7c3b28;
+  }
+  .power-note b{display:block;color:#8f2b12;font-size:11.5px;margin-bottom:3px}
+  .power-note ul{margin:6px 0 0;padding-left:15px}
+  .power-note li{margin-bottom:3px}
   .tb summary{
     padding:12px 14px;font-size:12px;font-weight:750;color:#4a3f36;cursor:pointer;list-style:none;
     display:flex;align-items:center;gap:8px;
@@ -722,13 +781,15 @@
      DEFAULT MENU
      ============================================================ */
   const DEFAULT_CATS = [
-    {id:"steamed", name:"Steamed Momos"},
-    {id:"fried",   name:"Fried & Tandoori"},
-    {id:"bowls",   name:"Bowls & Noodles"},
-    {id:"sides",   name:"Sides"},
-    {id:"bev",     name:"Beverages"},
-    {id:"combos",  name:"Combos"}
+    {id:"steamed", name:"Steamed Momos",   emoji:"🥟", hidden:false},
+    {id:"fried",   name:"Fried & Tandoori",emoji:"🔥", hidden:false},
+    {id:"bowls",   name:"Bowls & Noodles", emoji:"🍜", hidden:false},
+    {id:"sides",   name:"Sides",           emoji:"🍟", hidden:false},
+    {id:"bev",     name:"Beverages",       emoji:"🥤", hidden:false},
+    {id:"combos",  name:"Combos",          emoji:"🎁", hidden:false}
   ];
+
+  const CAT_EMOJIS = ["🥟","🌶️","🔥","🍜","🍲","🍚","🥗","🍟","🥣","🥤","☕","🧋","🍱","🎁","🍰","🍦","🥘","🍔","🍕","🥪","🐟","🦐","🍽️","✨"];
 
   const DEFAULT_ITEMS = [
     {id:"veg-momo",    name:"Classic Veg Momos",       cat:"steamed", price:90,  emoji:"🥟", desc:"Cabbage, carrot, spring onion",      mods:["portion","style"], tag:"Bestseller", tagCls:"best"},
@@ -820,9 +881,15 @@
     charUuid: "",         // remembered write characteristic
     deviceId: "",         // remembered device (for reconnect)
     allDevices: true,     // show every BLE device in the chooser
-    chunk: 100,           // bytes per BLE write
-    delay: 10,            // ms between chunks
+    chunk: 20,            // bytes per BLE write (safer default)
+    delay: 25,            // ms between chunks
     retries: 1,           // re-writes per failed chunk
+    gentle: false,        // spread the job out to limit peak current draw
+    ack: false,           // wait for a write ACK on every chunk
+    density: "medium",    // print heat: low | medium | high
+    cutter: false,        // send the cut command (skip it if the printer has no cutter)
+    feed: 1,              // extra lines fed after the job (0 = none)
+    tearLine: false,      // print a dashed tear-off line at the bottom
     autoReconnect: true,
     baud: 9600,            // USB / serial printers
     autoPrintReceipt: true,
@@ -874,6 +941,8 @@
                 autoPrintReceipt: printer.autoPrintReceipt, autoPrintKot: printer.autoPrintKot,
                 allDevices: printer.allDevices, chunk: printer.chunk, delay: printer.delay,
                 retries: printer.retries, autoReconnect: printer.autoReconnect, baud: printer.baud,
+                gentle: printer.gentle, ack: printer.ack, density: printer.density, cutter: printer.cutter,
+                feed: printer.feed, tearLine: printer.tearLine,
                 charUuid: printer.charUuid, deviceId: printer.deviceId}
     });
   }
@@ -881,7 +950,9 @@
   function load(){
     const d = store.read();
     if(!d) return;
-    if(Array.isArray(d.cats) && d.cats.length) state.cats = d.cats;
+    if(Array.isArray(d.cats) && d.cats.length){
+      state.cats = d.cats.map(c => ({id:c.id, name:c.name, emoji:c.emoji || "🍽️", hidden: !!c.hidden}));
+    }
     if(Array.isArray(d.items) && d.items.length) state.items = d.items;
     if(Array.isArray(d.cart)) state.cart = d.cart;
     if(Array.isArray(d.bills)){
@@ -904,6 +975,12 @@
       if(P.chunk) printer.chunk = P.chunk;
       if(typeof P.delay === "number") printer.delay = P.delay;
       if(typeof P.retries === "number") printer.retries = P.retries;
+      if(typeof P.gentle === "boolean") printer.gentle = P.gentle;
+      if(typeof P.ack === "boolean") printer.ack = P.ack;
+      if(typeof P.cutter === "boolean") printer.cutter = P.cutter;
+      if(typeof P.feed === "number") printer.feed = P.feed;
+      if(typeof P.tearLine === "boolean") printer.tearLine = P.tearLine;
+      if(P.density) printer.density = P.density;
       if(P.charUuid) printer.charUuid = P.charUuid;
       if(P.deviceId) printer.deviceId = P.deviceId;
     }
@@ -915,9 +992,9 @@
      ============================================================ */
   function renderCats(){
     const all = `<button class="chip${state.catId === "all" ? " active" : ""}" data-cat="all">All <span class="cnt">${state.items.length}</span></button>`;
-    const rest = state.cats.map(c => {
+    const rest = state.cats.filter(c => !c.hidden).map(c => {
       const n = state.items.filter(i => i.cat === c.id).length;
-      return `<button class="chip${state.catId === c.id ? " active" : ""}" data-cat="${esc(c.id)}">${esc(c.name)} <span class="cnt">${n}</span></button>`;
+      return `<button class="chip${state.catId === c.id ? " active" : ""}" data-cat="${esc(c.id)}">${c.emoji || "🍽️"} ${esc(c.name)} <span class="cnt">${n}</span></button>`;
     }).join("");
     $("#cats").innerHTML = all + rest;
   }
@@ -925,6 +1002,8 @@
   function visibleItems(){
     const q = state.search.trim().toLowerCase();
     return state.items.filter(it => {
+      const c = catById(it.cat);
+      if(c && c.hidden) return false;
       const catOk = state.catId === "all" || it.cat === state.catId;
       const cName = catById(it.cat) ? catById(it.cat).name : "";
       const qOk = !q || it.name.toLowerCase().includes(q) || (it.desc||"").toLowerCase().includes(q) || cName.toLowerCase().includes(q);
@@ -1248,6 +1327,7 @@
           <hr class="r-hr">
           <div class="r-row"><span>Bill #${bill.no}</span><span>${clockTime(bill.at)}</span></div>
           <div class="r-row"><span>${esc(bill.type)}${bill.table ? " · " + esc(bill.table) : ""}</span><span>${dayStamp(bill.at)}</span></div>
+          ${bill.customer ? `<div class="r-row"><span>Customer: ${esc(bill.customer)}</span><span></span></div>` : ""}
           <div class="r-row r-meta"><span>Cashier: ${esc(bill.cashier)}</span><span>${bill.kotNo ? "KOT #" + bill.kotNo : ""}</span></div>
           <hr class="r-hr">
           ${bill.items.map(l => `
@@ -1268,6 +1348,8 @@
           <div class="r-row r-tot"><span>TOTAL</span><span>${money(t.total)}</span></div>
           <div class="r-row"><span>Paid via ${esc(bill.method)}</span><span>${money(bill.method === "Cash" ? bill.tendered : t.total)}</span></div>
           ${bill.method === "Cash" && bill.tendered >= t.total ? `<div class="r-row"><span>Change</span><span>${money(bill.tendered - t.total)}</span></div>` : ""}
+          ${bill.note ? `<div class="r-row r-meta"><span>Note: ${esc(bill.note)}</span><span></span></div>` : ""}
+          ${bill.edited ? `<div class="r-row r-meta"><span>Edited ${clockTime(bill.editedAt || bill.at)}</span><span>by ${esc(bill.cashier)}</span></div>` : ""}
           <hr class="r-hr">
           <div class="r-center">
             <div class="r-foot">Thank you for steaming with us!<br>மீண்டும் வருக · See you again soon</div>
@@ -1276,6 +1358,9 @@
         </div>
         <div class="receipt-actions">
           <button class="btn-secondary" data-action="printBill" data-no="${bill.no}">Print receipt</button>
+          <button class="btn-outline" data-action="editBill" data-no="${bill.no}">Edit bill</button>
+        </div>
+        <div class="receipt-actions" style="margin-top:9px">
           ${fresh
             ? `<button class="btn-primary" data-action="newOrder">New order</button>`
             : `<button class="btn-outline" data-action="close">Close</button>`}
@@ -1348,7 +1433,7 @@
               <div class="avatar" style="width:44px;height:36px;border-radius:9px;font-size:10.5px">#${b.no}</div>
               <div>
                 <div class="bill-no">${b.items.reduce((s,l)=>s+l.qty,0)} item${b.items.reduce((s,l)=>s+l.qty,0) === 1 ? "" : "s"} · ${esc(b.type)}${b.table ? " · " + esc(b.table) : ""}</div>
-                <div class="bill-meta">${clockTime(b.at)}${b.kotNo ? " · KOT #" + b.kotNo : ""}${b.t.disc ? " · −" + money(b.t.disc) : ""}</div>
+                <div class="bill-meta">${clockTime(b.at)}${b.kotNo ? " · KOT #" + b.kotNo : ""}${b.t.disc ? " · −" + money(b.t.disc) : ""}${b.edited ? " · <b style=\"color:#b4620f\">edited</b>" : ""}${b.customer ? " · " + esc(b.customer) : ""}</div>
               </div>
               <div style="text-align:right">
                 <div class="bill-amt">${money(b.t.total)}</div>
@@ -1356,8 +1441,11 @@
               </div>
               <div class="bill-acts">
                 <button class="btn-mini" data-bview="${b.no}">View</button>
+                <button class="btn-mini" data-bedit="${b.no}">Edit</button>
                 <button class="btn-mini dark" data-bprint="${b.no}">Print</button>
-                ${b.voided ? "" : `<button class="btn-mini danger" data-bvoid="${b.no}">Void</button>`}
+                ${b.voided
+                  ? `<button class="btn-mini" data-bunvoid="${b.no}">Restore</button>`
+                  : `<button class="btn-mini danger" data-bvoid="${b.no}">Void</button>`}
               </div>
             </div>`).join("")
             : `<div class="cart-empty" style="padding:34px 0;color:#8b7d6f"><div class="ce">🧾</div><b style="color:#5c4f44">No bills here</b><span>Bills you charge will show up in this list.</span></div>`}
@@ -1393,13 +1481,19 @@
     const tab = state.manageTab;
     const catsHtml = state.cats.map((c, i) => {
       const n = state.items.filter(it => it.cat === c.id).length;
-      return `<div class="cat-row">
+      return `<div class="cat-row${c.hidden ? " off" : ""}" data-dropat="${i}">
+        <span class="drag" draggable="true" data-drag="${i}" title="Drag to reorder">⠿</span>
+        <select class="cat-emoji" data-catemj="${esc(c.id)}" title="Category icon">
+          ${CAT_EMOJIS.map(e => `<option value="${e}" ${(c.emoji || "🍽️") === e ? "selected" : ""}>${e}</option>`).join("")}
+        </select>
         <input class="cat-input" data-catname="${esc(c.id)}" value="${esc(c.name)}" maxlength="28">
         <div class="cat-acts">
-          <span class="cat-count">${n} item${n === 1 ? "" : "s"}</span>
-          <button class="sq" data-catup="${i}" ${i === 0 ? 'disabled style="opacity:.35"' : ""}>↑</button>
-          <button class="sq" data-catdown="${i}" ${i === state.cats.length - 1 ? 'disabled style="opacity:.35"' : ""}>↓</button>
-          <button class="sq danger" data-catdel="${esc(c.id)}">✕</button>
+          <span class="cat-count">${n}</span>
+          <button class="sq" data-cathide="${esc(c.id)}" title="${c.hidden ? "Hidden at the counter — tap to show" : "Visible at the counter — tap to hide"}">${c.hidden ? "🚫" : "👁"}</button>
+          <button class="sq" data-catadd="${esc(c.id)}" title="Add a dish to this category">＋</button>
+          <button class="sq" data-catup="${i}" title="Move up" ${i === 0 ? 'disabled style="opacity:.35"' : ""}>↑</button>
+          <button class="sq" data-catdown="${i}" title="Move down" ${i === state.cats.length - 1 ? 'disabled style="opacity:.35"' : ""}>↓</button>
+          <button class="sq danger" data-catdel="${esc(c.id)}" title="Delete">✕</button>
         </div>
       </div>`;
     }).join("");
@@ -1429,14 +1523,14 @@
         </div>
 
         ${tab === "cats" ? `
-          <div class="group"><h5>Rename, reorder or remove a category</h5>
+          <div class="group"><h5>Icon · name · order · visibility</h5>
             ${catsHtml || `<div class="note">No categories yet — add your first one below.</div>`}
           </div>
           <div class="new-cat">
             <input id="newCatName" placeholder="New category name (e.g. Winter Specials)" maxlength="28">
             <button class="btn-mini dark" data-action="addCat">Add</button>
           </div>
-          <div class="note" style="margin-top:14px"><b>Heads up:</b> a category can only be deleted once it has no dishes. Renaming is safe — dishes follow the category.</div>
+          <div class="note" style="margin-top:14px"><b>Tips:</b> drag the ⠿ handle to reorder, 👁 hides a category from the counter without deleting it, ＋ adds a dish straight into that category. Deleting a category with dishes lets you move them somewhere else first.</div>
         ` : `
           <div class="new-cat" style="margin:0 0 12px">
             <button class="btn-mini dark" data-action="newItem" style="width:100%;padding:12px">+ Add a new dish</button>
@@ -1464,11 +1558,63 @@
     openModal(manageView(), {wide:true});
   }
 
-  const itemForm = {id:null, emoji:"🥟"};
+  function openMoveDelete(catId){
+    const cat = catById(catId);
+    const n = state.items.filter(i => i.cat === catId).length;
+    const targets = state.cats.filter(c => c.id !== catId);
+    if(!targets.length) return toast("Add another category before deleting this one", "err");
+    openModal(`
+      <div class="sheet-head">
+        <div><h3>Delete “${esc(cat.name)}”?</h3><p>${n} dish${n === 1 ? " is" : "es are"} still in this category.</p></div>
+        <button class="x" data-action="close" aria-label="Close">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div class="field"><label>Move those dishes to</label>
+          <select id="moveTarget">
+            ${targets.map(c => `<option value="${esc(c.id)}">${c.emoji || "🍽️"} ${esc(c.name)}</option>`).join("")}
+          </select></div>
+        <button class="btn-primary" data-action="moveDelete" data-cat="${esc(catId)}">Move dishes &amp; delete category</button>
+        <button class="btn-outline" data-action="close" style="margin-top:9px">Keep it</button>
+      </div>`, {slim:true});
+  }
 
-  function openItemForm(id){
+  // drag & drop reorder for category rows
+  let dragFrom = null;
+  sheet.addEventListener("dragstart", e => {
+    const h = e.target.closest("[data-drag]");
+    if(!h) return;
+    dragFrom = Number(h.dataset.drag);
+    if(e.dataTransfer){ e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", String(dragFrom)); } catch(err){} }
+  });
+  sheet.addEventListener("dragover", e => {
+    if(dragFrom === null) return;
+    const row = e.target.closest("[data-dropat]");
+    if(row){ e.preventDefault(); row.classList.add("drop-target"); }
+  });
+  sheet.addEventListener("dragleave", e => {
+    const row = e.target.closest("[data-dropat]");
+    if(row) row.classList.remove("drop-target");
+  });
+  sheet.addEventListener("drop", e => {
+    const row = e.target.closest("[data-dropat]");
+    if(!row || dragFrom === null) return;
+    e.preventDefault();
+    const to = Number(row.dataset.dropat);
+    if(to !== dragFrom && to >= 0 && to < state.cats.length){
+      const [moved] = state.cats.splice(dragFrom, 1);
+      state.cats.splice(to, 0, moved);
+      save(); renderCats(); renderMenu();
+    }
+    dragFrom = null;
+    openManage();
+  });
+
+  const itemForm = {id:null, emoji:"🥟", cat:null};
+
+  function openItemForm(id, presetCat){
     const it = id ? itemById(id) : null;
     itemForm.id = id || null;
+    itemForm.cat = it ? it.cat : (presetCat || (state.cats[0] || {}).id);
     itemForm.emoji = it ? (it.emoji || "🥟") : "🥟";
 
     openModal(`
@@ -1484,7 +1630,7 @@
             <input id="fPrice" type="number" min="0" step="1" value="${it ? it.price : ""}" placeholder="120"></div>
           <div class="field"><label>Category</label>
             <select id="fCat">
-              ${state.cats.map(c => `<option value="${esc(c.id)}" ${it && it.cat === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}
+              ${state.cats.map(c => `<option value="${esc(c.id)}" ${((it ? it.cat : itemForm.cat) === c.id) ? "selected" : ""}>${c.emoji || "🍽️"} ${esc(c.name)}</option>`).join("")}
             </select></div>
         </div>
         <div class="field"><label>Description</label>
@@ -1543,7 +1689,7 @@
   const bt = {
     state: "idle",       // idle | requesting | connecting | discovering | ready | printing | error
     device: null, server: null, char: null, name: "", id: "",
-    chars: [], services: [], log: [], progress: 0, manualOff: false, diag: null, diagRunning: false
+    chars: [], services: [], log: [], progress: 0, manualOff: false, diag: null, diagRunning: false, lastJob: null
   };
 
   // USB / RS-232 thermal printers through Web Serial (Chrome desktop)
@@ -1669,6 +1815,10 @@
       return;
     }
     btLog("Printer disconnected (link lost).", "warn");
+    if(bt.state === "printing"){
+      btLog("⚠ It dropped in the MIDDLE of a job — that is almost always power (weak adapter / low battery) or a buffer overflow, not the connection. Use a 2 A supply, then turn on Gentle mode + Low density below and retry.", "err");
+      toast("Printer switched off mid-print — check its power supply", "err");
+    }
     if(printer.autoReconnect && bt.device){
       btReconnect(true);
     } else {
@@ -1830,19 +1980,22 @@
   async function btWriteBytes(bytes){
     const ch = bt.char;
     if(!ch) throw new Error("Printer not connected");
-    const chunk = Math.max(20, Math.min(180, printer.chunk | 0 || 100));
-    const delay = Math.max(0, printer.delay | 0);
+    const gentle = !!printer.gentle;
+    const chunk = gentle ? 20 : Math.max(20, Math.min(180, printer.chunk | 0 || 20));
+    const delay = gentle ? Math.max(40, printer.delay | 0) : Math.max(0, printer.delay | 0);
     const total = bytes.length;
-    let sent = 0;
+    let sent = 0, sinceBreath = 0;
     setBtProgress(0);
-    btLog(`Streaming ${total} bytes in ${Math.ceil(total / chunk)} chunk(s) of ${chunk}B…`, "");
+    btLog(`Streaming ${total} bytes in ${Math.ceil(total / chunk)} chunk(s) of ${chunk}B${gentle ? " · gentle mode" : ""}…`, "");
 
     while(sent < total){
       const part = bytes.slice(sent, sent + chunk);
       let ok = false, lastErr = null;
       for(let attempt = 0; attempt <= printer.retries && !ok; attempt++){
         try {
-          if(ch.properties.writeWithoutResponse && ch.writeValueWithoutResponse){
+          if(printer.ack && ch.writeValueWithResponse && ch.properties.write){
+            await ch.writeValueWithResponse(part);          // flow-controlled: one chunk at a time
+          } else if(ch.properties.writeWithoutResponse && ch.writeValueWithoutResponse){
             await ch.writeValueWithoutResponse(part);
           } else if(ch.writeValueWithResponse && ch.properties.write){
             await ch.writeValueWithResponse(part);
@@ -1857,8 +2010,11 @@
       }
       if(!ok) throw lastErr || new Error("Write failed");
       sent += part.length;
+      sinceBreath += part.length;
       setBtProgress(sent / total);
       if(delay) await sleep(delay);
+      // let the head cool between blocks so the supply can recover
+      if(gentle && sinceBreath >= 400){ sinceBreath = 0; await sleep(150); }
     }
     await sleep(150);   // let the printer finish flushing before the cut
     setBtProgress(1);
@@ -1917,7 +2073,6 @@
     j.blank(1);
     j.center("Thank you! Please visit again");
     j.center("momos.cafe | @momoscafe");
-    j.blank(2);
     return j.job;
   }
 
@@ -1940,7 +2095,6 @@
     j.lr("Items", String(kot.items.reduce((s, l) => s + l.qty, 0)));
     j.blank(1);
     j.center("-- KITCHEN COPY --");
-    j.blank(2);
     return j.job;
   }
 
@@ -1969,7 +2123,6 @@
     j.lr("Card", rs(by.Card));
     j.hr("=");
     j.lr("NET SALES", rs(gross), {bold:true});
-    j.blank(2);
     return j.job;
   }
 
@@ -1983,6 +2136,11 @@
     const push = (...a) => out.push(...a);
     push(ESC, 0x40);                 // init
     push(ESC, 0x33, 0x18);           // line spacing 24
+    // ESC 7 n1 n2 n3 — heating dots / heating time / heating interval.
+    // Lower heat = less current = far fewer brown-outs on weak supplies.
+    if(printer.density === "low")         push(ESC, 0x37, 0x04, 0x3C, 0x08);
+    else if(printer.density === "high")   push(ESC, 0x37, 0x08, 0x64, 0x02);
+    else                                  push(ESC, 0x37, 0x06, 0x50, 0x04);
     job.lines.forEach(l => {
       if(!l.text){ push(0x0A); return; }
       push(ESC, 0x61, 0x00);         // left align (we pad ourselves)
@@ -1997,8 +2155,10 @@
     });
     push(GS, 0x21, 0x00);
     push(ESC, 0x45, 0x00);
-    push(ESC, 0x64, 0x04);           // feed 4 lines
-    push(GS, 0x56, 0x42, 0x00);      // partial cut
+    if(printer.tearLine) push(...Array.from(new TextEncoder().encode("- ".repeat(Math.floor(job.width / 2)).slice(0, job.width))), 0x0A);
+    const feedLines = Math.max(0, Math.min(12, printer.feed | 0));
+    if(feedLines) push(ESC, 0x64, feedLines);   // feed n lines, then stop — keeps the paper tail short
+    if(printer.cutter) push(GS, 0x56, 0x42, 0x00);   // partial cut (only if the printer has one)
     return new Uint8Array(out);
   }
 
@@ -2201,6 +2361,7 @@
   async function sendJob(job, opts){
     opts = opts || {};
     if(hasPrinter()){
+      bt.lastJob = job;
       const viaBt = printer.mode === "bt";
       try {
         if(viaBt){
@@ -2216,6 +2377,7 @@
         }
         toast(opts.label ? opts.label + " printed" : "Printed");
       } catch(err){
+        bt.lastJob = job;
         btLog("Print failed: " + (err.message || err), "err");
         if(viaBt) setBtState("error", "Print failed");
         else if(isBtPanelOpen()) drawPrinterPanel();
@@ -2393,6 +2555,54 @@
           </div>
         </div>
 
+        <div class="printer-card">
+          <div class="pc-row">
+            <span>Print stability</span>
+            <button class="btn-mini" data-action="safeDefaults">Safe defaults</button>
+          </div>
+          <div class="settings-row">
+            <div>Print density<small>Lower heat = less current draw, lighter print</small></div>
+            <div class="seg">
+              <button data-density="low" class="${printer.density === "low" ? "active" : ""}">Low</button>
+              <button data-density="medium" class="${printer.density === "medium" ? "active" : ""}">Med</button>
+              <button data-density="high" class="${printer.density === "high" ? "active" : ""}">High</button>
+            </div>
+          </div>
+          <div class="settings-row">
+            <div>Gentle mode<small>20 B chunks + pauses, so the head never spikes</small></div>
+            <div class="switch${printer.gentle ? " on" : ""}" data-toggle="gentle"><i></i></div>
+          </div>
+          <div class="settings-row">
+            <div>Wait for ACK on every chunk<small>Slower but flow-controlled — stops buffer overruns</small></div>
+            <div class="switch${printer.ack ? " on" : ""}" data-toggle="ack"><i></i></div>
+          </div>
+          <div class="settings-row">
+            <div>Paper feed after print<small>Set 0 if a long blank tail comes out</small></div>
+            <div class="seg">
+              ${[0,1,2,4].map(v => `<button data-feed="${v}" class="${v === printer.feed ? "active" : ""}">${v}</button>`).join("")}
+            </div>
+          </div>
+          <div class="settings-row">
+            <div>Tear-off line<small>Prints a dashed line so the blank tail looks intentional</small></div>
+            <div class="switch${printer.tearLine ? " on" : ""}" data-toggle="tearLine"><i></i></div>
+          </div>
+          <div class="settings-row">
+            <div>Send cut command<small>Turn off if your printer has no cutter</small></div>
+            <div class="switch${printer.cutter ? " on" : ""}" data-toggle="cutter"><i></i></div>
+          </div>
+          ${bt.lastJob ? `<div class="printer-actions" style="margin-top:6px"><button class="btn-mini dark" data-action="retryLast">Retry last job</button></div>` : ""}
+          <div class="power-note">
+            <b>Printer switches off the moment you print?</b>
+            That is a power brown-out, not a connection problem. The thermal head draws 2–3 A while heating.
+            <ul>
+              <li>Use the printer's <b>own adapter</b> (5 V / 2 A or 9 V / 2 A) — phone chargers and power banks sag under load.</li>
+              <li>On battery models, charge it fully; a tired cell dies exactly when printing starts.</li>
+              <li>Plug USB straight into the PC, never into an unpowered hub or a monitor port.</li>
+              <li>Then set <b>Density → Low</b> and switch on <b>Gentle mode</b> above.</li>
+            </ul>
+          </div>
+        </div>
+
         <div class="note">
           <b>If the scan does nothing at all,</b> open this page in its own Chrome tab over <b>https://</b> (or localhost) —
           Bluetooth is blocked inside embedded preview frames. <b>If the printer never shows up,</b> it is either switched off,
@@ -2441,6 +2651,191 @@
         }
       });
     }
+  }
+
+  /* ============================================================
+     BILL EDITING — change anything on a saved bill
+     ============================================================ */
+  let billDraft = null;
+
+  function draftTotals(){
+    const d = billDraft;
+    const sub = d.items.reduce((s, l) => s + l.unit * l.qty, 0);
+    const fee = d.type === "Delivery" ? FEE.delivery : d.type === "Takeaway" ? FEE.takeaway : 0;
+    const pctDisc = Math.round(sub * (d.discountPct || 0) / 100);
+    const disc = Math.min(sub, pctDisc + Math.max(0, d.discountFlat || 0));
+    const gst = Math.round((sub - disc + fee) * GST_RATE);
+    const total = Math.max(0, sub - disc + fee + gst);
+    return {sub, fee, disc, gst, total, count: d.items.reduce((s, l) => s + l.qty, 0)};
+  }
+
+  function totalsHtml(t){
+    return `<div class="edit-totals">
+      <div class="trow"><span>Subtotal</span><span>${money(t.sub)}</span></div>
+      ${t.fee ? `<div class="trow"><span>Packaging / delivery</span><span>${money(t.fee)}</span></div>` : ""}
+      ${t.disc ? `<div class="trow disc-off"><span>Discount</span><span>−${money(t.disc)}</span></div>` : ""}
+      <div class="trow"><span>GST 5%</span><span>${money(t.gst)}</span></div>
+      <div class="grand"><span class="g-lbl">Total</span><span class="g-val">${money(t.total)}</span></div>
+    </div>`;
+  }
+
+  function openBillEditor(no){
+    const b = state.bills.find(x => x.no === no);
+    if(!b) return;
+    billDraft = {
+      no: b.no,
+      items: b.items.map(l => Object.assign({}, l)),
+      type: b.type,
+      table: b.table || "",
+      customer: b.customer || "",
+      method: b.method,
+      tendered: b.tendered || 0,
+      discountPct: b.discountPct || 0,
+      discountFlat: b.discountFlat || 0,
+      note: b.note || "",
+      origTotal: b.t.total
+    };
+    drawBillEditor();
+  }
+
+  function drawBillEditor(){
+    const d = billDraft;
+    if(!d) return;
+    const t = draftTotals();
+    const rows = d.items.length ? d.items.map((l, i) => `
+      <div class="edit-line">
+        <div class="el-emoji">${l.emoji || "🥟"}</div>
+        <div class="el-main">
+          <input class="el-name" data-ename="${i}" value="${esc(l.name)}" maxlength="46">
+          <div class="el-mods">${l.mods && l.mods.length ? l.mods.map(esc).join(" · ") : "no options"}</div>
+          <div class="el-controls">
+            <div class="stepper">
+              <button data-eqty="${i}" data-delta="-1" aria-label="Decrease">−</button>
+              <span class="q">${l.qty}</span>
+              <button data-eqty="${i}" data-delta="1" aria-label="Increase">+</button>
+            </div>
+            <label class="el-price">₹<input type="number" min="0" step="1" data-eprice="${i}" value="${l.unit}"></label>
+            <span class="el-total" data-elinetotal="${i}">${money(l.unit * l.qty)}</span>
+          </div>
+        </div>
+        <button class="x sm" data-edel="${i}" title="Remove line">✕</button>
+      </div>`).join("") : `<div class="note">This bill has no items — add one below.</div>`;
+
+    openModal(`
+      <div class="sheet-head">
+        <div>
+          <h3>Edit bill #${d.no}</h3>
+          <p>Bill was ${money(d.origTotal)} · change items, prices, discount, payment and details.</p>
+        </div>
+        <button class="x" data-action="close" aria-label="Close">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div class="edit-list">${rows}</div>
+        <button class="btn-outline" data-action="billAddItem" style="margin-top:10px">＋ Add dish to this bill</button>
+
+        <div class="group" style="margin-top:16px">
+          <h5>Order type</h5>
+          <div class="choices">
+            ${["Dine-in","Takeaway","Delivery"].map(x => `<button class="choice${d.type === x ? " active" : ""}" data-etype="${x}">${x}</button>`).join("")}
+          </div>
+          <div class="field-row" style="margin-top:9px">
+            <div class="field"><label>Table / token</label><input id="eTable" value="${esc(d.table)}" placeholder="T-01" maxlength="12"></div>
+            <div class="field"><label>Customer</label><input id="eCustomer" value="${esc(d.customer)}" placeholder="Name / phone" maxlength="30"></div>
+          </div>
+        </div>
+
+        <div class="group">
+          <h5>Discount</h5>
+          <div class="choices">
+            ${[0,5,10,20].map(p => `<button class="choice${d.discountPct === p ? " active" : ""}" data-edisc="${p}">${p}%</button>`).join("")}
+            <label class="el-price" style="padding:9px 13px">₹<input id="eFlat" type="number" min="0" step="1" value="${d.discountFlat || 0}" style="width:64px"></label>
+          </div>
+        </div>
+
+        <div class="group">
+          <h5>Payment</h5>
+          <div class="choices">
+            ${["Cash","UPI","Card"].map(m => `<button class="choice${d.method === m ? " active" : ""}" data-emethod="${m}">${m}</button>`).join("")}
+          </div>
+          ${d.method === "Cash" ? `<div class="field" style="margin-top:9px"><label>Cash received (₹)</label>
+            <input id="eTender" type="number" min="0" step="1" value="${d.tendered || 0}"></div>` : ""}
+        </div>
+
+        <div class="group">
+          <h5>Note on bill</h5>
+          <input id="eNote" value="${esc(d.note)}" placeholder="e.g. party order — no onion" maxlength="60" style="width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--line);background:#fff;font-size:13px;outline:none">
+        </div>
+
+        <div id="dTotals">${totalsHtml(t)}</div>
+
+        <div class="receipt-actions" style="margin-top:14px">
+          <button class="btn-secondary" data-action="cancelEdit">Cancel</button>
+          <button class="btn-primary" data-action="saveBillEdit">Save changes</button>
+        </div>
+      </div>`, {slim:true});
+  }
+
+  function refreshDraftTotals(){
+    if(!billDraft) return;
+    const box = document.getElementById("dTotals");
+    if(box) box.innerHTML = totalsHtml(draftTotals());
+    billDraft.items.forEach((l, i) => {
+      const n = sheet.querySelector(`[data-elinetotal="${i}"]`);
+      if(n) n.textContent = money(l.unit * l.qty);
+    });
+  }
+
+  function saveBillEdit(){
+    const b = state.bills.find(x => x.no === billDraft.no);
+    if(!b) return;
+    if(!billDraft.items.length) return toast("A bill needs at least one item", "err");
+    const t = draftTotals();
+    if(!b.original){
+      b.original = {t: b.t, items: b.items.map(l => Object.assign({}, l)), method: b.method, type: b.type, table: b.table, at: b.at};
+    }
+    b.items = billDraft.items.map(l => Object.assign({}, l));
+    b.type = billDraft.type;
+    b.table = billDraft.table;
+    b.customer = billDraft.customer;
+    b.method = billDraft.method;
+    b.discountPct = billDraft.discountPct;
+    b.discountFlat = billDraft.discountFlat;
+    b.note = billDraft.note;
+    b.t = t;
+    b.tendered = b.method === "Cash" ? Math.max(billDraft.tendered || 0, t.total) : t.total;
+    b.edited = true;
+    b.editedAt = new Date();
+    if(state.lastBill && state.lastBill.no === b.no) state.lastBill = b;
+    save();
+    renderStats();
+    billDraft = null;
+    openInvoice(b, false);
+    toast(`Bill #${b.no} updated · ${money(t.total)}`);
+  }
+
+  function openBillPicker(){
+    openModal(`
+      <div class="sheet-head">
+        <div><h3>Add a dish</h3><p>Tap a dish to add it to bill #${billDraft ? billDraft.no : ""}.</p></div>
+        <button class="x" data-action="billBack" aria-label="Back">✕</button>
+      </div>
+      <div class="sheet-body">
+        <input class="bill-search" id="pickSearch" placeholder="Search the menu…" style="width:100%;margin-bottom:10px">
+        <div class="scroll-list" id="pickList">${pickRows("")}</div>
+        <button class="btn-outline" data-action="billBack" style="margin-top:12px">Back to the bill</button>
+      </div>`, {slim:true});
+  }
+
+  function pickRows(q){
+    const s2 = (q || "").toLowerCase();
+    const list = state.items.filter(i => !s2 || i.name.toLowerCase().includes(s2));
+    if(!list.length) return `<div class="note">Nothing matches “${esc(q)}”.</div>`;
+    return list.map(i => `
+      <button class="pick-row" data-pick="${esc(i.id)}">
+        <span class="item-emoji">${i.emoji || "🥟"}</span>
+        <span class="pick-nm">${esc(i.name)}</span>
+        <span class="pick-pr">${money(i.price)}</span>
+      </button>`).join("");
   }
 
   /* ============================================================
@@ -2651,6 +3046,52 @@
     }
     const vdBtn = e.target.closest("[data-bvoid]");
     if(vdBtn){ voidBill(Number(vdBtn.dataset.bvoid)); return; }
+    const unvoidBtn = e.target.closest("[data-bunvoid]");
+    if(unvoidBtn){
+      const b = state.bills.find(x => String(x.no) === unvoidBtn.dataset.bunvoid);
+      if(b){ b.voided = false; save(); renderStats(); openBills(); toast(`Bill #${b.no} restored`); }
+      return;
+    }
+    const beBtn = e.target.closest("[data-bedit]");
+    if(beBtn){ openBillEditor(Number(beBtn.dataset.bedit)); return; }
+
+    // ---- bill editor controls ----
+    const eType = e.target.closest("[data-etype]");
+    if(eType && billDraft){ billDraft.type = eType.dataset.etype; drawBillEditor(); return; }
+    const eDisc = e.target.closest("[data-edisc]");
+    if(eDisc && billDraft){ billDraft.discountPct = Number(eDisc.dataset.edisc); drawBillEditor(); return; }
+    const eMethod = e.target.closest("[data-emethod]");
+    if(eMethod && billDraft){
+      billDraft.method = eMethod.dataset.emethod;
+      if(billDraft.method !== "Cash") billDraft.tendered = 0;
+      drawBillEditor(); return;
+    }
+    const eQty = e.target.closest("[data-eqty]");
+    if(eQty && billDraft){
+      const i = Number(eQty.dataset.eqty), delta = Number(eQty.dataset.delta);
+      const line = billDraft.items[i];
+      if(!line) return;
+      line.qty = Math.max(0, line.qty + delta);
+      if(line.qty === 0){ billDraft.items.splice(i, 1); drawBillEditor(); return; }
+      const q = eQty.closest(".edit-line").querySelector(".q");
+      if(q) q.textContent = line.qty;
+      refreshDraftTotals();
+      return;
+    }
+    const eDel = e.target.closest("[data-edel]");
+    if(eDel && billDraft){
+      billDraft.items.splice(Number(eDel.dataset.edel), 1);
+      drawBillEditor(); return;
+    }
+    const pickBtn = e.target.closest("[data-pick]");
+    if(pickBtn && billDraft){
+      const it = itemById(pickBtn.dataset.pick);
+      if(it){
+        billDraft.items.push({key: uid("edit"), id: it.id, name: it.name, emoji: it.emoji, unit: it.price, qty: 1, mods: []});
+        drawBillEditor();
+      }
+      return;
+    }
 
     // manage tabs / category controls
     const tabBtn = e.target.closest("[data-mtab]");
@@ -2670,15 +3111,34 @@
     const delCatBtn = e.target.closest("[data-catdel]");
     if(delCatBtn){
       const id = delCatBtn.dataset.catdel;
-      const n = state.items.filter(i => i.cat === id).length;
-      if(n) return toast(`Move or delete the ${n} dish${n === 1 ? "" : "es"} in this category first`, "err");
       if(state.cats.length <= 1) return toast("Keep at least one category", "err");
+      const n = state.items.filter(i => i.cat === id).length;
+      if(n) return openMoveDelete(id);
       state.cats = state.cats.filter(c => c.id !== id);
       if(state.catId === id) state.catId = "all";
       save(); renderCats(); renderMenu(); openManage();
       toast("Category deleted");
       return;
     }
+
+    const dropRow = e.target.closest("[data-dropat]");
+    const emjSel = e.target.closest("[data-catemj]");
+    if(emjSel) return; // handled on 'change'
+
+    const hideBtn = e.target.closest("[data-cathide]");
+    if(hideBtn){
+      const c = catById(hideBtn.dataset.cathide);
+      if(c){
+        c.hidden = !c.hidden;
+        if(c.hidden && state.catId === c.id) state.catId = "all";
+        save(); renderCats(); renderMenu(); openManage();
+        toast(c.hidden ? `${c.name} hidden from the counter` : `${c.name} visible again`);
+      }
+      return;
+    }
+    const catAddBtn = e.target.closest("[data-catadd]");
+    if(catAddBtn){ itemForm.cat = catAddBtn.dataset.catadd; openItemForm(null, catAddBtn.dataset.catadd); return; }
+
     const editBtn = e.target.closest("[data-edititem]");
     if(editBtn){ openItemForm(editBtn.dataset.edititem); return; }
     const delItemBtn = e.target.closest("[data-delitem]");
@@ -2703,6 +3163,10 @@
       if(hasPrinter() && printer.mode === "serial") toast("Baud saved — reconnect USB to apply");
       return;
     }
+    const feedBtn = e.target.closest("[data-feed]");
+    if(feedBtn){ printer.feed = Number(feedBtn.dataset.feed); save(); drawPrinterPanel(); return; }
+    const densityBtn = e.target.closest("[data-density]");
+    if(densityBtn){ printer.density = densityBtn.dataset.density; save(); drawPrinterPanel(); return; }
     const chunkBtn = e.target.closest("[data-pchunk]");
     if(chunkBtn){ printer.chunk = Number(chunkBtn.dataset.pchunk); save(); drawPrinterPanel(); return; }
     const delayBtn = e.target.closest("[data-pdelay]");
@@ -2756,6 +3220,18 @@
 
       case "newOrder": closeModal(); $("#search").focus(); break;
 
+      case "editBill": openBillEditor(Number(t.dataset.no)); break;
+      case "billAddItem": openBillPicker(); break;
+      case "billBack": drawBillEditor(); break;
+      case "saveBillEdit": saveBillEdit(); break;
+      case "cancelEdit": {
+        const no = billDraft ? billDraft.no : null;
+        billDraft = null;
+        const b = state.bills.find(x => x.no === no);
+        if(b) openInvoice(b, false); else closeModal();
+        break;
+      }
+
       case "dayReport": {
         const job = buildDayReportJob();
         if(hasPrinter()) sendJob(job, {title:"Day close", label:"Day report"});
@@ -2774,6 +3250,17 @@
         break;
       }
       case "newItem": openItemForm(null); break;
+      case "moveDelete": {
+        const from = t.dataset.cat;
+        const to = $("#moveTarget") ? $("#moveTarget").value : null;
+        const moving = state.items.filter(i => i.cat === from);
+        if(to) moving.forEach(i => i.cat = to);
+        state.cats = state.cats.filter(c => c.id !== from);
+        if(state.catId === from) state.catId = "all";
+        save(); renderCats(); renderMenu(); openManage();
+        toast(`Category deleted · ${moving.length} dish${moving.length === 1 ? "" : "es"} moved`);
+        break;
+      }
       case "saveItem": {
         const name = ($("#fName").value || "").trim();
         const price = Math.max(0, Math.round(Number($("#fPrice").value) || 0));
@@ -2827,6 +3314,18 @@
       case "bleScan": await scanNearby(); break;
       case "usbDisconnect": await disconnectSerial(); break;
       case "runDiag": bt.diag = null; refreshDiagnostics(); break;
+      case "safeDefaults": {
+        printer.chunk = 20; printer.delay = 25; printer.retries = 1;
+        printer.gentle = true; printer.ack = true; printer.density = "low"; printer.cutter = false; printer.feed = 1;
+        save(); drawPrinterPanel();
+        toast("Safe print settings applied — try the test print again");
+        break;
+      }
+      case "retryLast": {
+        if(!bt.lastJob) return toast("Nothing to retry");
+        sendJob(bt.lastJob, {title:"Retry", label:"Retry"});
+        break;
+      }
       case "sysPrintTest": printViaSystem(jobToText(buildDayReportJob())); break;
       case "sysPrintBill": {
         const b = state.bills.find(x => String(x.no) === t.dataset.no) || state.lastBill;
@@ -2851,7 +3350,6 @@
         j.hr("-");
         j.center("If you can read this,");
         j.center("your printer is ready.");
-        j.blank(2);
         if(hasPrinter()) sendJob(j.job, {title:"Test print", label:"Test print"});
         else showPrintPreview(j.job, "Test print");
         break;
@@ -2911,6 +3409,26 @@
 
   // delegated input handlers inside modal
   modal.addEventListener("input", e => {
+    // ---- bill editor fields ----
+    if(billDraft){
+      const el = e.target;
+      if(el.dataset.ename !== undefined){
+        const l = billDraft.items[Number(el.dataset.ename)];
+        if(l) l.name = el.value;
+        return;
+      }
+      if(el.dataset.eprice !== undefined){
+        const l = billDraft.items[Number(el.dataset.eprice)];
+        if(l){ l.unit = Math.max(0, Math.round(Number(el.value) || 0)); refreshDraftTotals(); }
+        return;
+      }
+      if(el.id === "eTable"){ billDraft.table = el.value.trim(); return; }
+      if(el.id === "eCustomer"){ billDraft.customer = el.value.trim(); return; }
+      if(el.id === "eNote"){ billDraft.note = el.value; return; }
+      if(el.id === "eFlat"){ billDraft.discountFlat = Math.max(0, Math.round(Number(el.value) || 0)); refreshDraftTotals(); return; }
+      if(el.id === "eTender"){ billDraft.tendered = Math.max(0, Math.round(Number(el.value) || 0)); return; }
+      if(el.id === "pickSearch"){ const box = document.getElementById("pickList"); if(box) box.innerHTML = pickRows(el.value); return; }
+    }
     if(e.target.id === "billSearch"){
       state.billsSearch = e.target.value;
       const pos = e.target.selectionStart;
@@ -2931,6 +3449,11 @@
   });
 
   modal.addEventListener("change", e => {
+    if(e.target.dataset && e.target.dataset.catemj !== undefined){
+      const c = catById(e.target.dataset.catemj);
+      if(c){ c.emoji = e.target.value; save(); renderCats(); renderMenu(); openManage(); toast("Category icon saved"); }
+      return;
+    }
     if(e.target.dataset && e.target.dataset.catname !== undefined){
       const c = catById(e.target.dataset.catname);
       if(c){
@@ -2965,5 +3488,5 @@
   }
 })();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6cf906bdd677e6c',t:'MTc5Nzc3OTMyNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6cf906bdd677e6c',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6cfadb18fe59870',t:'MTc5Nzc4MDUyMw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6cfadb18fe59870',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
