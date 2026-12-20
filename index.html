@@ -888,7 +888,7 @@
     ack: false,           // wait for a write ACK on every chunk
     density: "medium",    // print heat: low | medium | high
     cutter: false,        // send the cut command (skip it if the printer has no cutter)
-    feed: 1,              // extra lines fed after the job (0 = none)
+    feed: 4,              // blank lines under the bill so nothing gets clipped
     tearLine: false,      // print a dashed tear-off line at the bottom
     autoReconnect: true,
     baud: 9600,            // USB / serial printers
@@ -2016,7 +2016,7 @@
       // let the head cool between blocks so the supply can recover
       if(gentle && sinceBreath >= 400){ sinceBreath = 0; await sleep(150); }
     }
-    await sleep(150);   // let the printer finish flushing before the cut
+    await sleep(300);   // let the printer drain its buffer before the link goes quiet
     setBtProgress(1);
   }
 
@@ -2156,8 +2156,9 @@
     push(GS, 0x21, 0x00);
     push(ESC, 0x45, 0x00);
     if(printer.tearLine) push(...Array.from(new TextEncoder().encode("- ".repeat(Math.floor(job.width / 2)).slice(0, job.width))), 0x0A);
-    const feedLines = Math.max(0, Math.min(12, printer.feed | 0));
-    if(feedLines) push(ESC, 0x64, feedLines);   // feed n lines, then stop — keeps the paper tail short
+    // bottom padding: plain line feeds, so the last printed lines clear the head and can be torn off cleanly
+    const padLines = Math.max(0, Math.min(16, printer.feed | 0));
+    for(let i = 0; i < padLines; i++) push(0x0A);
     if(printer.cutter) push(GS, 0x56, 0x42, 0x00);   // partial cut (only if the printer has one)
     return new Uint8Array(out);
   }
@@ -2235,7 +2236,7 @@
       setBtProgress(sent / bytes.length);
       await sleep(8);
     }
-    await sleep(120);
+    await sleep(300);
   }
 
   async function disconnectSerial(){
@@ -2577,9 +2578,9 @@
             <div class="switch${printer.ack ? " on" : ""}" data-toggle="ack"><i></i></div>
           </div>
           <div class="settings-row">
-            <div>Paper feed after print<small>Set 0 if a long blank tail comes out</small></div>
+            <div>Bottom padding<small>Blank lines under the bill — raise it if the last lines get clipped</small></div>
             <div class="seg">
-              ${[0,1,2,4].map(v => `<button data-feed="${v}" class="${v === printer.feed ? "active" : ""}">${v}</button>`).join("")}
+              ${[0,2,4,6,8].map(v => `<button data-feed="${v}" class="${v === printer.feed ? "active" : ""}">${v}</button>`).join("")}
             </div>
           </div>
           <div class="settings-row">
@@ -2590,7 +2591,10 @@
             <div>Send cut command<small>Turn off if your printer has no cutter</small></div>
             <div class="switch${printer.cutter ? " on" : ""}" data-toggle="cutter"><i></i></div>
           </div>
-          ${bt.lastJob ? `<div class="printer-actions" style="margin-top:6px"><button class="btn-mini dark" data-action="retryLast">Retry last job</button></div>` : ""}
+          <div class="printer-actions" style="margin-top:6px">
+            <button class="btn-mini" data-action="feedTest">Padding test</button>
+            ${bt.lastJob ? `<button class="btn-mini dark" data-action="retryLast">Retry last job</button>` : ""}
+          </div>
           <div class="power-note">
             <b>Printer switches off the moment you print?</b>
             That is a power brown-out, not a connection problem. The thermal head draws 2–3 A while heating.
@@ -3314,9 +3318,21 @@
       case "bleScan": await scanNearby(); break;
       case "usbDisconnect": await disconnectSerial(); break;
       case "runDiag": bt.diag = null; refreshDiagnostics(); break;
+      case "feedTest": {
+        const j = makeJob();
+        j.center("PADDING TEST");
+        j.hr("=");
+        for(let i = 1; i <= 12; i++) j.center("line " + i + (i === 12 ? "  <-- last" : ""));
+        j.hr("=");
+        j.center("count the lines you can see");
+        const job = j.job;
+        if(hasPrinter()) sendJob(job, {title:"Padding test", label:"Padding test"});
+        else showPrintPreview(job, "Padding test");
+        break;
+      }
       case "safeDefaults": {
         printer.chunk = 20; printer.delay = 25; printer.retries = 1;
-        printer.gentle = true; printer.ack = true; printer.density = "low"; printer.cutter = false; printer.feed = 1;
+        printer.gentle = true; printer.ack = true; printer.density = "low"; printer.cutter = false; printer.feed = 4;
         save(); drawPrinterPanel();
         toast("Safe print settings applied — try the test print again");
         break;
@@ -3488,5 +3504,5 @@
   }
 })();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6cfadb18fe59870',t:'MTc5Nzc4MDUyMw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6cfadb18fe59870',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6cfb6299d387eeb',t:'MTc5Nzc4MDg3MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6cfb6299d387eeb',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
