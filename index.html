@@ -889,6 +889,7 @@
     density: "medium",    // print heat: low | medium | high
     cutter: false,        // send the cut command (skip it if the printer has no cutter)
     feed: 4,              // blank lines under the bill so nothing gets clipped
+    margin: 2,            // blank characters left AND right of every line
     tearLine: false,      // print a dashed tear-off line at the bottom
     autoReconnect: true,
     baud: 9600,            // USB / serial printers
@@ -942,7 +943,7 @@
                 allDevices: printer.allDevices, chunk: printer.chunk, delay: printer.delay,
                 retries: printer.retries, autoReconnect: printer.autoReconnect, baud: printer.baud,
                 gentle: printer.gentle, ack: printer.ack, density: printer.density, cutter: printer.cutter,
-                feed: printer.feed, tearLine: printer.tearLine,
+                feed: printer.feed, tearLine: printer.tearLine, margin: printer.margin,
                 charUuid: printer.charUuid, deviceId: printer.deviceId}
     });
   }
@@ -979,6 +980,7 @@
       if(typeof P.ack === "boolean") printer.ack = P.ack;
       if(typeof P.cutter === "boolean") printer.cutter = P.cutter;
       if(typeof P.feed === "number") printer.feed = P.feed;
+      if(typeof P.margin === "number") printer.margin = P.margin;
       if(typeof P.tearLine === "boolean") printer.tearLine = P.tearLine;
       if(P.density) printer.density = P.density;
       if(P.charUuid) printer.charUuid = P.charUuid;
@@ -2027,18 +2029,32 @@
     return String(t == null ? "" : t).replace(/[^\x20-\x7E]/g, ch => ASCII_MAP[ch] !== undefined ? ASCII_MAP[ch] : "?");
   }
   function makeJob(){
-    const w = printer.width;
-    const job = {width:w, lines:[]};
+    // side margin keeps text off the paper edges, where the print head often clips
+    const margin = Math.max(0, Math.min(6, printer.margin | 0));
+    const inner = Math.max(16, printer.width - margin * 2);
+    const pad = " ".repeat(margin);
+    const job = {width:printer.width, inner, margin, lines:[]};
     const api = {
       job,
-      raw(t, o){ job.lines.push(Object.assign({text:ascii(t)}, o || {})); return api; },
+      raw(t, o){ job.lines.push(Object.assign({text:pad + ascii(t)}, o || {})); return api; },
       text(t, o){ return api.raw(t, o); },
-      center(t, o){ return api.raw(center(ascii(t), w), o); },
-      lr(l, r, o){ return api.raw(col(ascii(l), ascii(r), w), o); },
-      hr(ch){ return api.raw((ch || "-").repeat(w)); },
+      center(t, o){
+        const txt = ascii(t);
+        if(txt.length <= inner) return api.raw(center(txt, inner), o);
+        wrap(txt, inner).forEach(line => api.raw(center(line, inner), o));
+        return api;
+      },
+      lr(l, r, o){
+        const R = ascii(r);
+        let L = ascii(l);
+        const room = inner - R.length - 1;
+        if(L.length > room) L = L.slice(0, Math.max(0, room));
+        return api.raw(col(L, R, inner), o);
+      },
+      hr(ch){ return api.raw((ch || "-").repeat(inner)); },
       blank(n){ for(let i = 0; i < (n || 1); i++) api.raw(""); return api; },
-      wrapText(t){ wrap(t, w).forEach(l => api.raw(l)); return api; },
-      bigText(t, o){ job.lines.push(Object.assign({text:ascii(t), big:true}, o || {})); return api; }
+      wrapText(t){ wrap(t, inner).forEach(l => api.raw(l)); return api; },
+      bigText(t, o){ job.lines.push(Object.assign({text:pad + ascii(t), big:true}, o || {})); return api; }
     };
     return api;
   }
@@ -2047,18 +2063,18 @@
     const j = makeJob();
     const t = bill.t;
     j.bigText("MOMO'S CAFE", {bold:true});
-    j.center("RS Puram, Coimbatore - 641002");
-    j.center("GSTIN 33ABCDE1234F1Z5");
+    j.center("RS Puram, Coimbatore");
     j.center("Ph: +91 90000 12345");
+    j.center("GSTIN 33ABCDE1234F1Z5");
     j.hr("=");
     j.lr("Bill #" + bill.no, clockTime(bill.at));
     j.lr(bill.type + (bill.table ? " " + bill.table : ""), dayStamp(bill.at));
     j.lr("Cashier: " + bill.cashier, bill.kotNo ? "KOT #" + bill.kotNo : "");
     j.hr("=");
     bill.items.forEach(l => {
-      j.lr(ascii(l.name).slice(0, printer.width - 12), rs(l.unit * l.qty));
+      j.lr(ascii(l.name).slice(0, Math.max(10, (j.job.inner || printer.width) - 10)), rs(l.unit * l.qty));
       j.raw("  " + l.qty + " x " + rs(l.unit));
-      if(l.mods && l.mods.length) wrapIndent(ascii(l.mods.join(", ")), "  ", printer.width).forEach(x => j.raw(x));
+      if(l.mods && l.mods.length) wrapIndent(ascii(l.mods.join(", ")), "  ", (j.job.inner || printer.width)).forEach(x => j.raw(x));
     });
     j.hr("-");
     j.lr("Subtotal", rs(t.sub));
@@ -2071,7 +2087,7 @@
     j.lr("Paid " + bill.method, rs(bill.method === "Cash" ? bill.tendered : t.total));
     if(bill.method === "Cash" && bill.tendered >= t.total) j.lr("Change", rs(bill.tendered - t.total));
     j.blank(1);
-    j.center("Thank you! Please visit again");
+    j.center("Thank you! Visit again");
     j.center("momos.cafe | @momoscafe");
     return j.job;
   }
@@ -2089,7 +2105,7 @@
     kot.items.forEach((l, i) => {
       j.raw((i + 1) + ". " + ascii(l.name), {bold:true});
       j.raw("   QTY " + l.qty);
-      if(l.mods && l.mods.length) wrapIndent("> " + ascii(l.mods.join(", ")), "   ", w).forEach(x => j.raw(x));
+      if(l.mods && l.mods.length) wrapIndent("> " + ascii(l.mods.join(", ")), "   ", (j.job.inner || w)).forEach(x => j.raw(x));
     });
     j.hr("-");
     j.lr("Items", String(kot.items.reduce((s, l) => s + l.qty, 0)));
@@ -2146,7 +2162,8 @@
       push(ESC, 0x61, 0x00);         // left align (we pad ourselves)
       push(ESC, 0x45, l.bold ? 0x01 : 0x00);
       push(GS, 0x21, l.big ? 0x11 : 0x00);
-      const txt = l.big ? l.text.slice(0, Math.floor(job.width / 2)) : l.text;
+      const innerW = job.inner || job.width;
+      const txt = l.big ? l.text.slice(0, (job.margin || 0) + Math.floor(innerW / 2)) : l.text;
       Array.from(txt).forEach(ch => {
         const code = ch.charCodeAt(0);
         push(code < 128 ? code : 63);
@@ -2155,7 +2172,7 @@
     });
     push(GS, 0x21, 0x00);
     push(ESC, 0x45, 0x00);
-    if(printer.tearLine) push(...Array.from(new TextEncoder().encode("- ".repeat(Math.floor(job.width / 2)).slice(0, job.width))), 0x0A);
+    if(printer.tearLine) push(...Array.from(new TextEncoder().encode((" ".repeat(job.margin || 0) + "- ".repeat(job.inner || job.width)).slice(0, job.width))), 0x0A);
     // bottom padding: plain line feeds, so the last printed lines clear the head and can be torn off cleanly
     const padLines = Math.max(0, Math.min(16, printer.feed | 0));
     for(let i = 0; i < padLines; i++) push(0x0A);
@@ -2576,6 +2593,12 @@
           <div class="settings-row">
             <div>Wait for ACK on every chunk<small>Slower but flow-controlled — stops buffer overruns</small></div>
             <div class="switch${printer.ack ? " on" : ""}" data-toggle="ack"><i></i></div>
+          </div>
+          <div class="settings-row">
+            <div>Side margin<small>Blank characters on each edge — raise it if the right side gets cut</small></div>
+            <div class="seg">
+              ${[0,1,2,3].map(v => `<button data-margin="${v}" class="${v === printer.margin ? "active" : ""}">${v}</button>`).join("")}
+            </div>
           </div>
           <div class="settings-row">
             <div>Bottom padding<small>Blank lines under the bill — raise it if the last lines get clipped</small></div>
@@ -3167,6 +3190,8 @@
       if(hasPrinter() && printer.mode === "serial") toast("Baud saved — reconnect USB to apply");
       return;
     }
+    const marginBtn = e.target.closest("[data-margin]");
+    if(marginBtn){ printer.margin = Number(marginBtn.dataset.margin); save(); drawPrinterPanel(); return; }
     const feedBtn = e.target.closest("[data-feed]");
     if(feedBtn){ printer.feed = Number(feedBtn.dataset.feed); save(); drawPrinterPanel(); return; }
     const densityBtn = e.target.closest("[data-density]");
@@ -3332,7 +3357,7 @@
       }
       case "safeDefaults": {
         printer.chunk = 20; printer.delay = 25; printer.retries = 1;
-        printer.gentle = true; printer.ack = true; printer.density = "low"; printer.cutter = false; printer.feed = 4;
+        printer.gentle = true; printer.ack = true; printer.density = "low"; printer.cutter = false; printer.feed = 4; printer.margin = 2;
         save(); drawPrinterPanel();
         toast("Safe print settings applied — try the test print again");
         break;
@@ -3504,5 +3529,5 @@
   }
 })();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6cfb6299d387eeb',t:'MTc5Nzc4MDg3MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6cfb6299d387eeb',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>
