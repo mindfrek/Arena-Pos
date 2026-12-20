@@ -468,6 +468,19 @@
     padding:12px 14px;font-size:11.5px;line-height:1.55;margin-bottom:14px;
   }
   .warn-note b{color:#5f4413;display:block;margin-bottom:2px;font-size:12px}
+  .tb{border:1px solid var(--line);border-radius:12px;background:#fff;margin-top:14px;overflow:hidden}
+  .tb summary{
+    padding:12px 14px;font-size:12px;font-weight:750;color:#4a3f36;cursor:pointer;list-style:none;
+    display:flex;align-items:center;gap:8px;
+  }
+  .tb summary::-webkit-details-marker{display:none}
+  .tb summary::before{content:"▸";color:var(--chili);font-size:11px;transition:.15s}
+  .tb[open] summary::before{transform:rotate(90deg)}
+  .tb-body{padding:0 14px 14px;font-size:11.5px;line-height:1.6;color:#5c4f44}
+  .tb-body ol{margin:0;padding-left:17px}
+  .tb-body li{margin-bottom:7px}
+  .tb-body b{color:#3f362e}
+  .tb-body u{text-decoration-color:var(--chili)}
   .warn-note button{display:inline-block;margin-top:8px;font-size:11.5px;font-weight:750;color:#b4620f;text-decoration:underline}
 
   /* print preview */
@@ -1534,7 +1547,7 @@
   };
 
   // USB / RS-232 thermal printers through Web Serial (Chrome desktop)
-  const serial = { port:null, writer:null, open:false, baud:9600, name:"" };
+  const serial = { port:null, writer:null, open:false, baud:9600, name:"", granted:0, lastPort:null };
 
   function hasPrinter(){
     if(printer.mode === "bt") return !!bt.char;
@@ -1738,6 +1751,7 @@
     setBtState("requesting", printer.allDevices
       ? "Opening the device chooser (all nearby BLE devices)…"
       : "Opening the device chooser (printer names only)…");
+    btLog(`Chooser opened · ${printer.allDevices ? "showing every BLE device" : "name filter: " + NAME_PREFIXES.slice(0, 6).join(", ") + "…"}`, "");
     try {
       const options = printer.allDevices
         ? {acceptAllDevices:true, optionalServices:BT_OPTIONAL_SERVICES}
@@ -2004,21 +2018,48 @@
     }
     try{
       const port = await navigator.serial.requestPort();
-      await port.open({baudRate: printer.baud, dataBits:8, stopBits:1, parity:"none", flowControl:"none"});
-      serial.port = port;
-      serial.writer = port.writable.getWriter();
-      serial.open = true;
-      serial.name = "USB / serial printer · " + printer.baud + " baud";
-      printer.mode = "serial";
-      btLog(`USB printer opened at ${printer.baud} baud.`, "ok");
-      toast("USB printer connected");
-      updateBtDot();
-      drawPrinterPanel();
+      await openSerialPort(port);
     } catch(err){
       const m = String(err && err.message || err);
       btLog("USB connect failed: " + m, "err");
       toast("USB connect failed: " + m.slice(0, 64), "err");
       if(isBtPanelOpen()) drawPrinterPanel();
+    }
+  }
+
+  async function openSerialPort(port){
+    await port.open({baudRate: printer.baud, dataBits:8, stopBits:1, parity:"none", flowControl:"none"});
+    serial.port = port;
+    serial.writer = port.writable.getWriter();
+    serial.open = true;
+    serial.lastPort = port;
+    serial.name = "USB / serial printer · " + printer.baud + " baud";
+    printer.mode = "serial";
+    btLog(`Serial printer opened at ${printer.baud} baud`, "ok");
+    btLog("Tip: a Bluetooth printer paired in Windows also shows up here as an outgoing COM port.", "");
+    toast("USB / COM printer connected");
+    updateBtDot();
+    refreshSerialPorts().then(() => { if(isBtPanelOpen()) drawPrinterPanel(); });
+  }
+
+  async function refreshSerialPorts(){
+    try {
+      if(navigator.serial && navigator.serial.getPorts){
+        const ports = await navigator.serial.getPorts();
+        serial.granted = ports.length;
+        serial.lastPort = ports[0] || serial.lastPort;
+      }
+    } catch(e){}
+  }
+
+  async function reconnectSerial(){
+    await refreshSerialPorts();
+    if(!serial.lastPort) return connectSerial();
+    try { await openSerialPort(serial.lastPort); }
+    catch(err){
+      btLog("Could not reopen the last serial port: " + (err.message || err), "err");
+      toast("Could not reopen the port — pick it manually", "err");
+      connectSerial();
     }
   }
 
@@ -2045,6 +2086,45 @@
     updateBtDot(); save();
     btLog("USB printer disconnected.", "warn");
     if(isBtPanelOpen()) drawPrinterPanel();
+  }
+
+  /* ------------------------------------------------------------
+     EXPERIMENTAL: passive BLE scan (proves whether the printer
+     advertises over BLE at all — needs chrome://flags experimental
+     web platform features)
+     ------------------------------------------------------------ */
+  async function scanNearby(){
+    if(!navigator.bluetooth || !navigator.bluetooth.requestLEScan){
+      btLog("Passive BLE scanning needs Chrome with chrome://flags/#enable-experimental-web-platform-features enabled, then reload.", "warn");
+      toast("Enable chrome://flags → experimental web platform features to use this scan", "err");
+      if(isBtPanelOpen()) drawPrinterPanel();
+      return;
+    }
+    try{
+      const scan = await navigator.bluetooth.requestLEScan({acceptAllAdvertisements:true, keepRepeatedDevices:false});
+      btLog("Passive BLE scan running for 8 seconds…", "");
+      const seen = new Set();
+      const onAdv = ev => {
+        const dev = ev.device || {};
+        const name = dev.name || dev.id || "(unnamed)";
+        if(seen.has(name)) return;
+        seen.add(name);
+        btLog(`  · ${name}  ${ev.rssi != null ? ev.rssi + " dBm" : ""}`, "ok");
+      };
+      navigator.bluetooth.addEventListener("advertisementreceived", onAdv);
+      setTimeout(() => {
+        try { scan.stop(); } catch(e){}
+        try { navigator.bluetooth.removeEventListener("advertisementreceived", onAdv); } catch(e){}
+        btLog(seen.size
+          ? `Scan finished — ${seen.size} BLE advertiser(s) around you. If your printer isn't one of them, it is asleep or Classic-only.`
+          : "Scan finished — nothing advertised BLE nearby. Printer asleep/off, or Classic-only hardware.",
+          seen.size ? "ok" : "warn");
+        if(isBtPanelOpen()) drawPrinterPanel();
+      }, 8000);
+    } catch(err){
+      btLog("Passive scan failed: " + (err.message || err), "err");
+      if(isBtPanelOpen()) drawPrinterPanel();
+    }
   }
 
   /* ------------------------------------------------------------
@@ -2086,7 +2166,9 @@
     bt.diagRunning = true;
     bt.diag = await runDiagnostics();
     bt.diagRunning = false;
-    if(isBtPanelOpen()) drawPrinterPanel();
+    const box = sheet.querySelector(".diag");
+    if(box) box.innerHTML = diagHtml();          // update in place, never swap the panel under the user
+    else if(isBtPanelOpen()) drawPrinterPanel();
   }
 
   function diagHtml(){
@@ -2205,7 +2287,8 @@
                   : `<button class="btn-mini danger" data-action="btDisconnect">Disconnect</button>
                      <button class="btn-mini" data-action="btReconnect">Reconnect</button>`)
               : `<button class="btn-mini dark" data-action="btConnect">Scan for printer</button>
-                 ${serialSupported ? `<button class="btn-mini" data-action="usbConnect">USB printer</button>` : ""}`}
+                 ${serialSupported ? `<button class="btn-mini" data-action="usbConnect">USB / COM printer</button>` : ""}
+                 ${serialSupported && serial.granted ? `<button class="btn-mini" data-action="usbReconnect">Reconnect USB</button>` : ""}`}
             <button class="btn-mini" data-action="testPrint">Test print</button>
             ${bt.device && !connected && printer.mode !== "serial" ? `<button class="btn-mini" data-action="btForget">Forget</button>` : ""}
           </div>
@@ -2317,6 +2400,24 @@
           “System print” instead.
         </div>
 
+        <details class="tb">
+          <summary>My printer never appears in the list</summary>
+          <div class="tb-body">
+            <ol>
+              <li><b>Wake it up.</b> Most pocket printers sleep after a few minutes — press the feed button until the LED is solid blue.</li>
+              <li><b>Free the radio.</b> If a phone app, another PC or the OS is already connected to the printer, it stops advertising and no browser can see it. Turn the other device's Bluetooth off, or switch off that app. Already paired it in Windows/macOS by mistake? Remove the device in the OS Bluetooth settings and scan again.</li>
+              <li><b>Android:</b> Chrome needs the <i>Nearby devices</i> permission (Android 12+) and Location switched on. Long-press Chrome → App info → Permissions → Nearby devices → Allow, then reload.</li>
+              <li><b>macOS:</b> System Settings → Privacy &amp; Security → Bluetooth → enable <i>Google Chrome</i>, then reload.</li>
+              <li><b>Windows:</b> Settings → Bluetooth &amp; devices → Add device → Bluetooth, and pair the printer there first. Use Chrome or Edge on Windows 10+.</li>
+              <li><b>Is it BLE at all?</b> Install the free <i>nRF Connect</i> app on your phone and scan. If your printer does <u>not</u> appear there, it is Classic-Bluetooth only — no web page can connect to it. Check the box/manual for “BLE 4.0” or “Bluetooth Low Energy”.</li>
+              <li><b>Classic printer?</b> You can still print:
+                <br>• <b>Windows:</b> pair it → Windows creates an outgoing COM port → tap <b>USB / COM printer</b> here and pick that COM port.
+                <br>• Any OS: use <b>System print</b> on an invoice (works with printers installed in the OS).</li>
+            </ol>
+            <button class="btn-mini" data-action="bleScan" style="margin-top:8px">Scan nearby BLE devices (beta)</button>
+          </div>
+        </details>
+
         <div class="receipt-actions" style="margin-top:14px">
           <button class="btn-secondary" data-action="sysPrintTest">System print</button>
           <button class="btn-primary" data-action="sampleBill">Sample receipt</button>
@@ -2327,6 +2428,19 @@
       </div>`, {slim:true});
     renderBtLog();
     if(!bt.diag && !bt.diagRunning) refreshDiagnostics();
+    if(!serial.granted && ("serial" in navigator)){
+      refreshSerialPorts().then(() => {
+        if(!isBtPanelOpen() || hasPrinter() || !serial.granted) return;
+        const row = sheet.querySelector(".printer-actions");
+        if(row && !row.querySelector("[data-action='usbReconnect']")){
+          const btn = document.createElement("button");
+          btn.className = "btn-mini";
+          btn.dataset.action = "usbReconnect";
+          btn.textContent = "Reconnect USB";
+          row.appendChild(btn);
+        }
+      });
+    }
   }
 
   /* ============================================================
@@ -2709,6 +2823,8 @@
         break;
       }
       case "usbConnect": connectSerial(); break;
+      case "usbReconnect": await reconnectSerial(); break;
+      case "bleScan": await scanNearby(); break;
       case "usbDisconnect": await disconnectSerial(); break;
       case "runDiag": bt.diag = null; refreshDiagnostics(); break;
       case "sysPrintTest": printViaSystem(jobToText(buildDayReportJob())); break;
@@ -2849,5 +2965,5 @@
   }
 })();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6cf7cf18e5158c9',t:'MTc5Nzc3ODUyNg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6cf7cf18e5158c9',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6cf906bdd677e6c',t:'MTc5Nzc3OTMyNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6cf906bdd677e6c',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
