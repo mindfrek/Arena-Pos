@@ -636,6 +636,53 @@
   }
   .m-bar b{font-weight:800}
   .m-bar[hidden]{display:none !important}
+  /* ---------- full-page settings ---------- */
+  .page{position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;flex-direction:column}
+  .page-head{display:flex;align-items:center;gap:12px;padding:13px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+  .page-head h2{margin:0;font-size:18px;letter-spacing:-.3px}
+  .page-head p{margin:2px 0 0;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60ch}
+  .page-head>div{min-width:0}
+  .page-head .btn-primary,.page-head .btn-secondary{width:auto;flex:none;padding:9px 17px;font-size:12.5px;border-radius:12px;box-shadow:none}
+  .page-head .back{width:36px;height:36px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:15px;flex:none}
+  .page-head .back:hover{background:var(--cream)}
+  .page-head .grow{flex:1}
+  .dirty{font-size:11px;font-weight:750;color:var(--chili);background:#fdece7;border:1px solid #f6d3c8;padding:5px 10px;border-radius:99px}
+  .page-body{flex:1;display:grid;grid-template-columns:220px minmax(0,1fr) 320px;min-height:0}
+  .page-nav{padding:16px 12px;border-right:1px solid var(--line);background:var(--panel);overflow:auto}
+  .snav{display:flex;flex-direction:column;gap:3px}
+  .snav button{text-align:left;padding:9px 12px;border-radius:11px;font-size:13px;font-weight:650;color:#5c4f44}
+  .snav button:hover{background:var(--cream)}
+  .snav button.active{background:var(--dark);color:#fdf6ea}
+  .snav .grp{font-size:10px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;color:var(--muted);padding:14px 12px 5px}
+  .page-main{padding:20px 24px 70px;overflow:auto}
+  .set-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px;box-shadow:var(--shadow);max-width:760px}
+  .set-card + .set-card{margin-top:14px}
+  .set-card h3{margin:0 0 3px;font-size:15.5px}
+  .set-card .lead{margin:0 0 16px;font-size:12px;color:var(--muted);line-height:1.5}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .field{display:flex;flex-direction:column;gap:5px;font-size:11.5px;font-weight:750;color:#5c4f44}
+  .field.wide{grid-column:1/-1}
+  .field input,.field textarea{padding:9px 11px;border-radius:11px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:500;color:var(--ink);width:100%;font-family:inherit}
+  .field textarea{resize:vertical;min-height:64px}
+  .field input:focus,.field textarea:focus{outline:none;border-color:#c9b49a;box-shadow:0 0 0 3px rgba(217,79,43,.08)}
+  .field small{font-weight:500;color:var(--muted);font-size:10.5px;line-height:1.4}
+  .srow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:11px 0;border-top:1px solid var(--line)}
+  .srow.first{border-top:0;padding-top:0}
+  .set-card h3 + .srow{margin-top:12px}
+  .srow>div{font-size:12.5px;font-weight:650}
+  .srow small{display:block;font-weight:500;font-size:11px;color:var(--muted);margin-top:2px;line-height:1.4}
+  .chips{display:flex;flex-wrap:wrap;gap:7px}
+  .chip.tog{opacity:.5}
+  .chip.tog.on{opacity:1}
+  .page-aside{padding:16px;border-left:1px solid var(--line);background:var(--panel);overflow:auto}
+  .aside-h{font-size:10px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;color:var(--muted);margin-bottom:9px}
+  .mini-paper{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 10px;font:11.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre;overflow:auto;color:#2a231d}
+  .aside-note{font-size:10.5px;color:var(--muted);margin:9px 0 0;line-height:1.5}
+  .btn-sm{padding:8px 13px;border-radius:11px;font-size:12px;font-weight:700;border:1px solid var(--line);background:#fff}
+  .btn-sm:hover{background:var(--cream)}
+  .btn-sm.danger{color:#b3352a;border-color:#f0cfc8;background:#fdf3f1}
+  @media (max-width:1180px){ .page-body{grid-template-columns:200px minmax(0,1fr)} .page-aside{display:none} }
+  @media (max-width:820px){ .page-body{grid-template-columns:1fr} .page-nav{display:none} .fields{grid-template-columns:1fr} }
 </style>
 </head>
 <body>
@@ -652,8 +699,8 @@
         </svg>
       </div>
       <div>
-        <div class="brand-name">Momo's Cafe</div>
-        <div class="brand-sub">Counter 01 · Coimbatore</div>
+        <div class="brand-name" id="brandName">Momo's Cafe</div>
+        <div class="brand-sub" id="brandSub">Counter 01 · Coimbatore</div>
       </div>
     </div>
     <div class="top-meta">
@@ -671,7 +718,11 @@
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="2.4"/></svg>
         <span class="lab">Menu</span>
       </button>
-      <div class="avatar" title="Cashier">AR</div>
+      <button class="btn-ghost" id="settingsBtn" title="Shop settings">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        <span class="lab">Settings</span>
+      </button>
+      <div class="avatar" id="avatar" title="Cashier">AR</div>
     </div>
   </header>
 
@@ -725,7 +776,7 @@
         <div class="trow"><span>Subtotal</span><span id="tSub">₹0</span></div>
         <div class="trow" id="feeRow" hidden><span id="feeLbl">Packaging</span><span id="tFee">₹0</span></div>
         <div class="trow disc-off" id="discLine" hidden><span id="discLbl">Discount (0%)</span><span id="tDisc">−₹0</span></div>
-        <div class="trow"><span>GST 5%</span><span id="tGst">₹0</span></div>
+        <div class="trow"><span id="tGstLbl">GST 5%</span><span id="tGst">₹0</span></div>
         <div class="grand">
           <span class="g-lbl">Total</span>
           <span class="g-val" id="tTotal">₹0</span>
@@ -751,6 +802,29 @@
   <span id="mBarCount">0 items</span>
   <span><b id="mBarTotal">₹0</b> · View order →</span>
 </button>
+
+<section class="page" id="settingsPage" hidden aria-label="Settings">
+  <header class="page-head">
+    <button class="back" data-action="closeSettings" aria-label="Back">←</button>
+    <div>
+      <h2>Settings</h2>
+      <p id="setSub">Shop profile · bill content · taxes &amp; charges · backup</p>
+    </div>
+    <span class="grow"></span>
+    <span class="dirty" id="setDirty" hidden>Unsaved changes</span>
+    <button class="btn-secondary" data-action="closeSettings">Cancel</button>
+    <button class="btn-primary" data-action="saveSettings">Save changes</button>
+  </header>
+  <div class="page-body">
+    <nav class="page-nav"><div class="snav" id="setNav"></div></nav>
+    <div class="page-main" id="setMain"></div>
+    <aside class="page-aside">
+      <div class="aside-h">Bill preview</div>
+      <pre class="mini-paper" id="setPreview"></pre>
+      <p class="aside-note">Exactly what gets sent to the thermal printer, at the width set in Printer settings.</p>
+    </aside>
+  </div>
+</section>
 
 <div class="backdrop" id="modal" hidden>
   <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
@@ -842,8 +916,60 @@
 
   const EMOJIS = ["🥟","🌶️","🍜","🍲","🍚","🥗","🍟","🥣","☕","🧋","🍋","🥤","🥛","🍱","🎁","🍄","🦐","🍗","🔥","🍳","🧀","🥠"];
 
+  /* ============================================================
+     SHOP PROFILE — every detail that appears on the bill
+     ============================================================ */
+  const DEFAULT_SHOP = {
+    currency: "₹",
+    name: "Momo's Cafe",
+    tagline: "Counter 01 · Coimbatore",
+    counter: "Counter 01",
+    cashier: "Anitha R.",
+    addr1: "RS Puram",
+    addr2: "Coimbatore",
+    pin: "641002",
+    phone: "+91 90000 12345",
+    phone2: "",
+    email: "",
+    gstin: "33ABCDE1234F1Z5",
+    fssai: "",
+    upi: "momoscafe@upi",
+    website: "momos.cafe",
+    social: "@momoscafe",
+    thankYou: "Thank you! Visit again",
+    footer: "momos.cafe | @momoscafe",
+    note: "",
+    gstPct: 5,
+    deliveryFee: 40,
+    takeawayFee: 15,
+    roundOff: false,
+    // bill switches
+    showName: true, showAddr: true, showPhone: true, showGstin: true, showFssai: true,
+    showCashier: true, showKot: true, showMods: true, showDiscount: true,
+    showThank: true,
+    orderTypes: ["Dine-in", "Takeaway", "Delivery"],
+    methods: ["Cash", "UPI", "Card"]
+  };
+  const shop = JSON.parse(JSON.stringify(DEFAULT_SHOP));
+
   const GST_RATE = 0.05;
   const FEE = {takeaway:15, delivery:40};
+
+  const gstRate   = () => Math.max(0, Math.min(28, Number(shop.gstPct) || 0)) / 100;
+  const feeFor    = t => t === "Delivery" ? Math.max(0, Number(shop.deliveryFee) || 0)
+                        : t === "Takeaway" ? Math.max(0, Number(shop.takeawayFee) || 0) : 0;
+  const gstPctTxt = () => String(Math.round((Number(shop.gstPct) || 0) * 10) / 10);
+  const halfPctTxt= () => String(Math.round((Number(shop.gstPct) || 0) * 5) / 10);
+  const orderTypes= () => (shop.orderTypes && shop.orderTypes.length ? shop.orderTypes : ["Dine-in"]);
+  const payMethods= () => (shop.methods && shop.methods.length ? shop.methods : ["Cash"]);
+
+  function priceTotals(sub, disc, fee){
+    const gst = Math.round((sub - disc + fee) * gstRate());
+    let total = sub - disc + fee + gst;
+    let round = 0;
+    if(shop.roundOff && total > 0){ const r = Math.round(total); round = r - total; total = r; }
+    return {sub, fee, disc, gst, round, total};
+  }
 
   /* ============================================================
      STATE
@@ -862,7 +988,7 @@
     discountPct: 0,
     search: "",
     catId: "all",
-    cashier: "Anitha R.",
+    cashier: shop.cashier,
     lastBill: null,
     lastKot: null,
     kotForCart: null,
@@ -902,7 +1028,7 @@
      HELPERS
      ============================================================ */
   const $ = s => document.querySelector(s);
-  const money = n => "₹" + Number(n).toLocaleString("en-IN");
+  const money = n => (shop.currency || "₹") + Number(n).toLocaleString("en-IN");
   const rs = n => "Rs." + Number(n).toLocaleString("en-IN");
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const clockTime = d => d.toLocaleTimeString("en-IN", {hour:"2-digit", minute:"2-digit", hour12:true});
@@ -929,6 +1055,7 @@
      ============================================================ */
   function save(){
     store.write({
+      shop: shop,
       cats: state.cats,
       items: state.items,
       cart: state.cart,
@@ -951,6 +1078,12 @@
   function load(){
     const d = store.read();
     if(!d) return;
+    if(d.shop && typeof d.shop === "object"){
+      Object.keys(DEFAULT_SHOP).forEach(k => {
+        if(d.shop[k] !== undefined) shop[k] = d.shop[k];
+      });
+      state.cashier = shop.cashier;
+    }
     if(Array.isArray(d.cats) && d.cats.length){
       state.cats = d.cats.map(c => ({id:c.id, name:c.name, emoji:c.emoji || "🍽️", hidden: !!c.hidden}));
     }
@@ -1047,12 +1180,10 @@
      ============================================================ */
   function totals(){
     const sub = state.cart.reduce((s, l) => s + l.unit * l.qty, 0);
-    const fee = state.orderType === "Delivery" ? FEE.delivery : state.orderType === "Takeaway" ? FEE.takeaway : 0;
+    const fee = feeFor(state.orderType);
     const disc = Math.round(sub * state.discountPct / 100);
-    const gst = Math.round((sub - disc + fee) * GST_RATE);
-    const total = sub - disc + fee + gst;
     const count = state.cart.reduce((s, l) => s + l.qty, 0);
-    return {sub, fee, disc, gst, total, count};
+    return Object.assign(priceTotals(sub, disc, fee), {count});
   }
 
   /* ============================================================
@@ -1260,7 +1391,7 @@
      ============================================================ */
   function openPayModal(){
     if(!state.cart.length) return;
-    state.pay = {method:"Cash", tender:totals().total};
+    state.pay = {method: payMethods()[0], tender: totals().total};
     drawPayModal();
   }
 
@@ -1282,9 +1413,7 @@
           <div class="amt">${money(t.total)}</div>
         </div>
         <div class="methods">
-          <button class="method${p.method === "Cash" ? " active" : ""}" data-method="Cash"><span>💵</span>Cash</button>
-          <button class="method${p.method === "UPI" ? " active" : ""}" data-method="UPI"><span>📱</span>UPI</button>
-          <button class="method${p.method === "Card" ? " active" : ""}" data-method="Card"><span>💳</span>Card</button>
+          ${payMethods().map(m => `<button class="method${p.method === m ? " active" : ""}" data-method="${esc(m)}"><span>${({Cash:"💵",UPI:"📱",Card:"💳",Wallet:"👛"})[m] || "🧾"}</span>${esc(m)}</button>`).join("")}
         </div>
         ${p.method === "Cash" ? `
           <div class="group">
@@ -1298,7 +1427,7 @@
             <b>${money(Math.abs(change))}</b>
           </div>` : `
           <div class="cashline">
-            <span>${p.method === "UPI" ? "Scan · momoscafe@upi" : "Insert / tap card on terminal"}</span>
+            <span>${p.method === "UPI" ? `Scan · ${esc(shop.upi || "not set")}` : "Insert / tap card on terminal"}</span>
             <b>Waiting</b>
           </div>`}
         <button class="btn-primary" data-action="complete" ${short ? 'disabled style="opacity:.45;box-shadow:none;cursor:not-allowed"' : ""}>
@@ -1322,15 +1451,17 @@
       <div class="sheet-body">
         <div class="paper">
           <div class="r-center">
-            <h2>MOMO'S CAFE</h2>
-            <div class="r-sub">RS Puram, Coimbatore · 641002</div>
-            <div class="r-sub">GSTIN 33ABCDE1234F1Z5</div>
+            ${shop.showName !== false ? `<h2>${esc(String(shop.name).toUpperCase())}</h2>` : ""}
+            ${shop.showAddr ? `<div class="r-sub">${esc([shop.addr1, [shop.addr2, shop.pin].filter(Boolean).join(" ")].filter(Boolean).join(", "))}</div>` : ""}
+            ${shop.showPhone && shop.phone ? `<div class="r-sub">${esc(shop.phone)}</div>` : ""}
+            ${shop.showGstin && shop.gstin ? `<div class="r-sub">GSTIN ${esc(shop.gstin)}</div>` : ""}
+            ${shop.showFssai && shop.fssai ? `<div class="r-sub">FSSAI ${esc(shop.fssai)}</div>` : ""}
           </div>
           <hr class="r-hr">
           <div class="r-row"><span>Bill #${bill.no}</span><span>${clockTime(bill.at)}</span></div>
           <div class="r-row"><span>${esc(bill.type)}${bill.table ? " · " + esc(bill.table) : ""}</span><span>${dayStamp(bill.at)}</span></div>
           ${bill.customer ? `<div class="r-row"><span>Customer: ${esc(bill.customer)}</span><span></span></div>` : ""}
-          <div class="r-row r-meta"><span>Cashier: ${esc(bill.cashier)}</span><span>${bill.kotNo ? "KOT #" + bill.kotNo : ""}</span></div>
+          <div class="r-row r-meta"><span>${shop.showCashier !== false ? "Cashier: " + esc(bill.cashier) : ""}</span><span>${(shop.showKot !== false && bill.kotNo) ? "KOT #" + bill.kotNo : ""}</span></div>
           <hr class="r-hr">
           ${bill.items.map(l => `
             <div class="r-item">
@@ -1343,9 +1474,10 @@
           <hr class="r-hr">
           <div class="r-row"><span>Subtotal</span><span>${money(t.sub)}</span></div>
           ${t.fee ? `<div class="r-row"><span>${bill.type === "Delivery" ? "Delivery" : "Packaging"}</span><span>${money(t.fee)}</span></div>` : ""}
-          ${t.disc ? `<div class="r-row"><span>Discount (${bill.discountPct}%)</span><span>−${money(t.disc)}</span></div>` : ""}
-          <div class="r-row"><span>CGST 2.5%</span><span>${money(Math.round(t.gst / 2))}</span></div>
-          <div class="r-row"><span>SGST 2.5%</span><span>${money(t.gst - Math.round(t.gst / 2))}</span></div>
+          ${(t.disc && shop.showDiscount !== false) ? `<div class="r-row"><span>Discount (${bill.discountPct}%)</span><span>−${money(t.disc)}</span></div>` : ""}
+          ${(Number(shop.gstPct) > 0 && t.gst) ? `<div class="r-row"><span>CGST ${halfPctTxt()}%</span><span>${money(Math.round(t.gst / 2))}</span></div>
+          <div class="r-row"><span>SGST ${halfPctTxt()}%</span><span>${money(t.gst - Math.round(t.gst / 2))}</span></div>` : ""}
+          ${t.round ? `<div class="r-row"><span>Round off</span><span>${t.round > 0 ? "+" : "−"}${money(Math.abs(t.round))}</span></div>` : ""}
           <hr class="r-hr">
           <div class="r-row r-tot"><span>TOTAL</span><span>${money(t.total)}</span></div>
           <div class="r-row"><span>Paid via ${esc(bill.method)}</span><span>${money(bill.method === "Cash" ? bill.tendered : t.total)}</span></div>
@@ -1354,7 +1486,7 @@
           ${bill.edited ? `<div class="r-row r-meta"><span>Edited ${clockTime(bill.editedAt || bill.at)}</span><span>by ${esc(bill.cashier)}</span></div>` : ""}
           <hr class="r-hr">
           <div class="r-center">
-            <div class="r-foot">Thank you for steaming with us!<br>மீண்டும் வருக · See you again soon</div>
+            <div class="r-foot">${shop.showThank !== false && shop.thankYou ? esc(shop.thankYou) : ""}${shop.footer ? `<br>${esc(shop.footer)}` : ""}${shop.note ? `<br>${esc(shop.note)}` : ""}</div>
             <div class="stamp${bill.voided ? " void" : ""}">${bill.voided ? "VOID" : "PAID"}</div>
           </div>
         </div>
@@ -1383,7 +1515,7 @@
     const live = state.bills.filter(b => !b.voided);
     const gross = live.reduce((s, b) => s + b.t.total, 0);
     const gst = live.reduce((s, b) => s + b.t.gst, 0);
-    const by = {Cash:0, UPI:0, Card:0};
+    const by = {};
     live.forEach(b => { by[b.method] = (by[b.method] || 0) + b.t.total; });
     const filtered = state.bills.filter(b => {
       const fOk = state.billsFilter === "All" ||
@@ -2059,36 +2191,59 @@
     return api;
   }
 
+  function billHeader(j){
+    const inner = (j.job && j.job.inner) || printer.width;
+    const nm = ascii(String(shop.name || "").toUpperCase());
+    if(shop.showName !== false && nm){
+      if(nm.length <= Math.floor(inner / 2)) j.bigText(nm, {bold:true});
+      else j.center(nm, {bold:true});
+    }
+    if(shop.showAddr){
+      const a2 = [shop.addr2, shop.pin].filter(Boolean).join(" ");
+      if(shop.addr1) j.center(shop.addr1);
+      if(a2) j.center(a2);
+    }
+    if(shop.showPhone && shop.phone) j.center("Ph: " + shop.phone);
+    if(shop.showPhone && shop.phone2) j.center("Ph: " + shop.phone2);
+    if(shop.showGstin && shop.gstin) j.center("GSTIN " + shop.gstin);
+    if(shop.showFssai && shop.fssai) j.center("FSSAI " + shop.fssai);
+  }
+
+  function billFooter(j){
+    if(shop.showThank !== false && shop.thankYou) j.center(shop.thankYou);
+    if(shop.footer) j.center(shop.footer);
+    if(shop.note) String(shop.note).split("\n").forEach(l => { if(l.trim()) j.center(l); });
+  }
+
   function buildBillJob(bill){
     const j = makeJob();
     const t = bill.t;
-    j.bigText("MOMO'S CAFE", {bold:true});
-    j.center("RS Puram, Coimbatore");
-    j.center("Ph: +91 90000 12345");
-    j.center("GSTIN 33ABCDE1234F1Z5");
+    billHeader(j);
     j.hr("=");
     j.lr("Bill #" + bill.no, clockTime(bill.at));
     j.lr(bill.type + (bill.table ? " " + bill.table : ""), dayStamp(bill.at));
-    j.lr("Cashier: " + bill.cashier, bill.kotNo ? "KOT #" + bill.kotNo : "");
+    j.lr(shop.showCashier !== false ? "Cashier: " + bill.cashier : "", (shop.showKot !== false && bill.kotNo) ? "KOT #" + bill.kotNo : "");
     j.hr("=");
     bill.items.forEach(l => {
       j.lr(ascii(l.name).slice(0, Math.max(10, (j.job.inner || printer.width) - 10)), rs(l.unit * l.qty));
       j.raw("  " + l.qty + " x " + rs(l.unit));
-      if(l.mods && l.mods.length) wrapIndent(ascii(l.mods.join(", ")), "  ", (j.job.inner || printer.width)).forEach(x => j.raw(x));
+      if(shop.showMods !== false && l.mods && l.mods.length) wrapIndent(ascii(l.mods.join(", ")), "  ", (j.job.inner || printer.width)).forEach(x => j.raw(x));
     });
     j.hr("-");
     j.lr("Subtotal", rs(t.sub));
     if(t.fee) j.lr(bill.type === "Delivery" ? "Delivery" : "Packaging", rs(t.fee));
-    if(t.disc) j.lr("Discount " + bill.discountPct + "%", "-" + rs(t.disc));
-    j.lr("CGST 2.5%", rs(Math.round(t.gst / 2)));
-    j.lr("SGST 2.5%", rs(t.gst - Math.round(t.gst / 2)));
+    if(t.disc && shop.showDiscount !== false) j.lr("Discount " + bill.discountPct + "%", "-" + rs(t.disc));
+    if(Number(shop.gstPct) > 0 && t.gst){
+      j.lr("CGST " + halfPctTxt() + "%", rs(Math.round(t.gst / 2)));
+      j.lr("SGST " + halfPctTxt() + "%", rs(t.gst - Math.round(t.gst / 2)));
+    }
+    if(t.round) j.lr("Round off", (t.round > 0 ? "+" : "-") + rs(Math.abs(t.round)));
     j.hr("=");
     j.lr("TOTAL", rs(t.total), {bold:true});
     j.lr("Paid " + bill.method, rs(bill.method === "Cash" ? bill.tendered : t.total));
     if(bill.method === "Cash" && bill.tendered >= t.total) j.lr("Change", rs(bill.tendered - t.total));
     j.blank(1);
-    j.center("Thank you! Visit again");
-    j.center("momos.cafe | @momoscafe");
+    billFooter(j);
     return j.job;
   }
 
@@ -2096,11 +2251,11 @@
     const j = makeJob();
     const w = printer.width;
     j.bigText("KOT #" + kot.no, {bold:true});
-    j.center("MOMO'S CAFE");
+    if(shop.showName !== false) j.center(String(shop.name || "").toUpperCase());
     j.hr("=");
     j.lr("Time", clockTime(kot.at));
     j.lr("Order", kot.type + (kot.table ? " " + kot.table : ""));
-    j.lr("Cashier", kot.cashier);
+    if(shop.showCashier !== false) j.lr("Cashier", kot.cashier);
     j.hr("=");
     kot.items.forEach((l, i) => {
       j.raw((i + 1) + ". " + ascii(l.name), {bold:true});
@@ -2118,11 +2273,11 @@
     const live = state.bills.filter(b => !b.voided);
     const gross = live.reduce((s, b) => s + b.t.total, 0);
     const gst = live.reduce((s, b) => s + b.t.gst, 0);
-    const by = {Cash:0, UPI:0, Card:0};
+    const by = {};
     live.forEach(b => by[b.method] = (by[b.method] || 0) + b.t.total);
     const j = makeJob();
     j.bigText("DAY CLOSE", {bold:true});
-    j.center("MOMO'S CAFE");
+    j.center(String(shop.name || "").toUpperCase());
     j.center(dayStamp(new Date()) + " " + clockTime(new Date()));
     j.hr("=");
     j.lr("Bills", String(live.length));
@@ -2134,16 +2289,14 @@
     j.lr("Fees", rs(live.reduce((s, b) => s + b.t.fee, 0)));
     j.lr("GST collected", rs(gst));
     j.hr("-");
-    j.lr("Cash", rs(by.Cash));
-    j.lr("UPI", rs(by.UPI));
-    j.lr("Card", rs(by.Card));
+    payMethods().forEach(m => j.lr(m, rs(by[m] || 0)));
     j.hr("=");
     j.lr("NET SALES", rs(gross), {bold:true});
     return j.job;
   }
 
   function jobToText(job){
-    return job.lines.map(l => l.text).join("\n");
+    return job.lines.map(l => l.text.replace(/\s+$/, "")).join("\n");
   }
 
   const ESC = 0x1B, GS = 0x1D;
@@ -2688,12 +2841,12 @@
   function draftTotals(){
     const d = billDraft;
     const sub = d.items.reduce((s, l) => s + l.unit * l.qty, 0);
-    const fee = d.type === "Delivery" ? FEE.delivery : d.type === "Takeaway" ? FEE.takeaway : 0;
+    const fee = feeFor(d.type);
     const pctDisc = Math.round(sub * (d.discountPct || 0) / 100);
     const disc = Math.min(sub, pctDisc + Math.max(0, d.discountFlat || 0));
-    const gst = Math.round((sub - disc + fee) * GST_RATE);
-    const total = Math.max(0, sub - disc + fee + gst);
-    return {sub, fee, disc, gst, total, count: d.items.reduce((s, l) => s + l.qty, 0)};
+    const t = priceTotals(sub, disc, fee);
+    t.total = Math.max(0, t.total);
+    return Object.assign(t, {count: d.items.reduce((s, l) => s + l.qty, 0)});
   }
 
   function totalsHtml(t){
@@ -2701,7 +2854,7 @@
       <div class="trow"><span>Subtotal</span><span>${money(t.sub)}</span></div>
       ${t.fee ? `<div class="trow"><span>Packaging / delivery</span><span>${money(t.fee)}</span></div>` : ""}
       ${t.disc ? `<div class="trow disc-off"><span>Discount</span><span>−${money(t.disc)}</span></div>` : ""}
-      <div class="trow"><span>GST 5%</span><span>${money(t.gst)}</span></div>
+      <div class="trow"><span>GST ${gstPctTxt()}%</span><span>${money(t.gst)}</span></div>
       <div class="grand"><span class="g-lbl">Total</span><span class="g-val">${money(t.total)}</span></div>
     </div>`;
   }
@@ -2782,7 +2935,7 @@
         <div class="group">
           <h5>Payment</h5>
           <div class="choices">
-            ${["Cash","UPI","Card"].map(m => `<button class="choice${d.method === m ? " active" : ""}" data-emethod="${m}">${m}</button>`).join("")}
+            ${payMethods().map(m => `<button class="choice${d.method === m ? " active" : ""}" data-emethod="${esc(m)}">${esc(m)}</button>`).join("")}
           </div>
           ${d.method === "Cash" ? `<div class="field" style="margin-top:9px"><label>Cash received (₹)</label>
             <input id="eTender" type="number" min="0" step="1" value="${d.tendered || 0}"></div>` : ""}
@@ -2928,6 +3081,82 @@
   /* ============================================================
      EVENTS — top level
      ============================================================ */
+  /* ---------------- settings page wiring ---------------- */
+  $("#settingsBtn").addEventListener("click", () => openSettings());
+  $("#setNav").addEventListener("click", e => {
+    const b = e.target.closest("[data-sec]");
+    if(!b) return;
+    setSection = b.dataset.sec;
+    drawSettings();
+    $("#setMain").scrollTop = 0;
+  });
+  $("#setMain").addEventListener("input", e => {
+    const el = e.target.closest("[data-sfield]");
+    if(!el) return;
+    const k = el.dataset.sfield;
+    shopDraft[k] = el.value;
+    markDirty();
+    drawSetPreview();
+  });
+  $("#setMain").addEventListener("click", e => {
+    const sw = e.target.closest("[data-stoggle]");
+    if(sw){
+      const k = sw.dataset.stoggle;
+      shopDraft[k] = !shopDraft[k];
+      sw.classList.toggle("on", !!shopDraft[k]);
+      markDirty(); drawSetPreview();
+      return;
+    }
+    const gst = e.target.closest("[data-gst]");
+    if(gst){
+      shopDraft.gstPct = Number(gst.dataset.gst);
+      drawSettings();
+      return;
+    }
+    const ot = e.target.closest("[data-otype]");
+    if(ot){
+      const v = ot.dataset.otype;
+      const list = shopDraft.orderTypes.slice();
+      const i = list.indexOf(v);
+      if(i >= 0){ if(list.length > 1) list.splice(i, 1); }
+      else list.push(v);
+      shopDraft.orderTypes = list;
+      ot.classList.toggle("on", list.includes(v));
+      markDirty();
+      return;
+    }
+    const pm = e.target.closest("[data-smethod]");
+    if(pm){
+      const v = pm.dataset.smethod;
+      const list = shopDraft.methods.slice();
+      const i = list.indexOf(v);
+      if(i >= 0){ if(list.length > 1) list.splice(i, 1); }
+      else list.push(v);
+      shopDraft.methods = list;
+      pm.classList.toggle("on", list.includes(v));
+      markDirty();
+      return;
+    }
+  });
+  $("#settingsPage").addEventListener("change", e => {
+    if(e.target.id !== "importFile") return;
+    const file = e.target.files && e.target.files[0];
+    if(!file) return;
+    const fr = new FileReader();
+    fr.onload = () => {
+      try{
+        const data = JSON.parse(fr.result);
+        if(!data || typeof data !== "object") throw new Error("Not a backup file");
+        store.write(data);
+        toast("Backup restored — reloading");
+        setTimeout(() => location.reload(), 700);
+      }catch(err){
+        alert("Could not read that backup: " + err.message);
+      }
+    };
+    fr.readAsText(file);
+  });
+
   $("#cats").addEventListener("click", e => {
     const b = e.target.closest(".chip");
     if(!b) return;
@@ -2949,7 +3178,8 @@
 
   document.addEventListener("keydown", e => {
     if(e.key === "Escape" && !modal.hidden) closeModal();
-    if(e.key === "/" && document.activeElement !== $("#search") && document.activeElement !== $("#tableInput") &&
+    else if(e.key === "Escape" && !$("#settingsPage").hidden) closeSettings();
+    if(e.key === "/" && $("#settingsPage").hidden && document.activeElement !== $("#search") && document.activeElement !== $("#tableInput") &&
        !/input|select|textarea/i.test(document.activeElement.tagName)){
       e.preventDefault(); $("#search").focus();
     }
@@ -3034,7 +3264,7 @@
   /* ============================================================
      EVENTS — delegated inside modal
      ============================================================ */
-  modal.addEventListener("click", async e => {
+  async function onActionClick(e){
     if(e.target === modal){ closeModal(); return; }
 
     // item option pickers
@@ -3224,6 +3454,16 @@
         if(sheet.querySelector("#fName")){ itemForm.id = null; openManage(); break; }
         closeModal(); break;
 
+      /* ---- settings page ---- */
+      case "openSettings": openSettings(t.dataset.sec); break;
+      case "closeSettings": closeSettings(); break;
+      case "saveSettings": saveSettings(); break;
+      case "exportData": exportData(); break;
+      case "importData": importData(); break;
+      case "resetShop": resetShop(); break;
+      case "factoryReset": factoryReset(); break;
+      case "openPrinterFromSettings": drawPrinterPanel(); break;
+
       case "addItem": {
         const it = itemDraft.item;
         const choices = it.mods.map((g, i) => {
@@ -3382,7 +3622,7 @@
       }
       case "testPrint": {
         const j = makeJob();
-        j.bigText("MOMO'S CAFE", {bold:true});
+        j.center(String(shop.name || "").toUpperCase(), {bold:true});
         j.center("Printer test");
         j.hr("=");
         j.lr("Paper", printer.width === 32 ? "58 mm" : "80 mm");
@@ -3446,7 +3686,10 @@
         break;
       }
     }
-  });
+  }
+
+  modal.addEventListener("click", onActionClick);
+  $("#settingsPage").addEventListener("click", onActionClick);
 
   // delegated input handlers inside modal
   modal.addEventListener("input", e => {
@@ -3508,6 +3751,292 @@
   });
 
   /* ============================================================
+     SETTINGS PAGE
+     ============================================================ */
+  let shopDraft = null;
+  let setSection = "profile";
+  const SET_NAV = [
+    {grp:"Shop",      id:"profile", label:"Shop profile"},
+    {grp:"Shop",      id:"contact", label:"Contact & legal"},
+    {grp:"Bill",      id:"bill",    label:"Bill content"},
+    {grp:"Bill",      id:"tax",     label:"Taxes & charges"},
+    {grp:"Bill",      id:"pay",     label:"Payments & orders"},
+    {grp:"System",    id:"data",    label:"Data & backup"}
+  ];
+
+  const initials = n => String(n || "C").trim().split(/\s+/).map(w => w[0] || "").join("").slice(0, 2).toUpperCase();
+
+  function renderChrome(){
+    const bn = $("#brandName"), bs = $("#brandSub"), av = $("#avatar");
+    if(bn) bn.textContent = shop.name || "Momos POS";
+    if(bs) bs.textContent = shop.tagline || shop.counter || "";
+    if(av) av.textContent = initials(shop.cashier);
+    document.title = (shop.name || "Momos") + " — Point of Sale";
+
+    // order types follow the settings
+    const typeBtn = $("#types");
+    if(typeBtn){
+      const avail = orderTypes();
+      if(!avail.includes(state.orderType)) state.orderType = avail[0];
+      typeBtn.innerHTML = avail.map(t =>
+        `<button class="type${t === state.orderType ? " active" : ""}" data-type="${esc(t)}">${esc(t)}</button>`).join("");
+    }
+    const lbl = $("#tGstLbl");
+    if(lbl) lbl.textContent = `GST ${gstPctTxt()}%`;
+  }
+
+  function isDirty(){ return !!shopDraft && JSON.stringify(shopDraft) !== JSON.stringify(shop); }
+  function markDirty(){
+    const el = $("#setDirty");
+    if(el) el.hidden = !isDirty();
+  }
+
+  function openSettings(sec){
+    shopDraft = JSON.parse(JSON.stringify(shop));
+    setSection = sec || "profile";
+    $("#settingsPage").hidden = false;
+    drawSettings();
+  }
+  function closeSettings(){
+    if(isDirty() && !confirm("Discard your unsaved settings?")) return;
+    $("#settingsPage").hidden = true;
+    shopDraft = null;
+  }
+
+  function drawSettings(){
+    if(!shopDraft) return;
+    let lastGrp = "";
+    $("#setNav").innerHTML = SET_NAV.map(n => {
+      const g = n.grp !== lastGrp ? `<div class="grp">${n.grp}</div>` : "";
+      lastGrp = n.grp;
+      return `${g}<button data-sec="${n.id}" class="${n.id === setSection ? "active" : ""}">${n.label}</button>`;
+    }).join("");
+    $("#setMain").innerHTML = setSectionHtml();
+    drawSetPreview();
+    markDirty();
+  }
+
+  function fInput(label, key, o){
+    o = o || {};
+    return `<label class="field${o.wide ? " wide" : ""}">
+      <span>${label}</span>
+      <input data-sfield="${key}" value="${esc(shopDraft[key])}"
+        ${o.max ? `maxlength="${o.max}"` : ""} ${o.type ? `type="${o.type}"` : ""} ${o.ph ? `placeholder="${esc(o.ph)}"` : ""}>
+      ${o.hint ? `<small>${o.hint}</small>` : ""}
+    </label>`;
+  }
+  function fArea(label, key, hint){
+    return `<label class="field wide">
+      <span>${label}</span>
+      <textarea data-sfield="${key}" rows="3" placeholder="e.g. No refunds on voided bills">${esc(shopDraft[key])}</textarea>
+      ${hint ? `<small>${hint}</small>` : ""}
+    </label>`;
+  }
+  function tSwitch(label, key, hint, first){
+    return `<div class="srow${first ? " first" : ""}">
+      <div>${label}${hint ? `<small>${hint}</small>` : ""}</div>
+      <div class="switch${shopDraft[key] ? " on" : ""}" data-stoggle="${key}"><i></i></div>
+    </div>`;
+  }
+  function chipList(attr, values, active){
+    return values.map(v =>
+      `<button class="chip tog${(active || []).includes(v) ? " on" : ""}" data-${attr}="${esc(v)}">${esc(v)}</button>`).join("");
+  }
+
+  function setSectionHtml(){
+    if(setSection === "profile") return `
+      <div class="set-card">
+        <h3>Shop profile</h3>
+        <p class="lead">The identity of your counter — shown in the app header and printed on every bill.</p>
+        <div class="fields">
+          ${fInput("Shop name", "name", {max:26, hint:"Printed double-width at the top of the bill"})}
+          ${fInput("Counter / outlet", "counter", {ph:"Counter 01", hint:"Branch or counter label"})}
+          ${fInput("Tagline", "tagline", {wide:true, hint:"Small line under the shop name in the header"})}
+          ${fInput("Cashier name", "cashier", {hint:"Printed as “Cashier: …” on the bill"})}
+          ${fInput("Currency symbol", "currency", {max:2})}
+        </div>
+      </div>`;
+
+    if(setSection === "contact") return `
+      <div class="set-card">
+        <h3>Contact & legal</h3>
+        <p class="lead">Address, phone and tax registration. Anything left blank is skipped on the bill.</p>
+        <div class="fields">
+          ${fInput("Address line 1", "addr1", {ph:"RS Puram"})}
+          ${fInput("Address line 2", "addr2", {ph:"Coimbatore"})}
+          ${fInput("PIN code", "pin", {max:8})}
+          ${fInput("Phone", "phone", {type:"tel"})}
+          ${fInput("Alternate phone", "phone2", {type:"tel"})}
+          ${fInput("Email", "email", {type:"email"})}
+          ${fInput("GSTIN", "gstin", {max:20, hint:"Required on GST bills"})}
+          ${fInput("FSSAI licence", "fssai", {max:20})}
+          ${fInput("UPI ID", "upi", {hint:"Shown on the payment screen"})}
+          ${fInput("Website", "website")}
+          ${fInput("Instagram / handle", "social", {wide:true})}
+        </div>
+      </div>`;
+
+    if(setSection === "bill") return `
+      <div class="set-card">
+        <h3>Bill content</h3>
+        <p class="lead">The words at the bottom of the customer's copy. The preview on the right updates as you type.</p>
+        <div class="fields">
+          ${fInput("Thank-you line", "thankYou", {wide:true})}
+          ${fInput("Footer line", "footer", {wide:true, hint:"Website, handle or slogan"})}
+          ${fArea("Extra note", "note", "One line per row — printed under the footer")}
+        </div>
+      </div>
+      <div class="set-card">
+        <h3>Show on the bill</h3>
+        <p class="lead">Switch off anything you don't want printed.</p>
+        ${tSwitch("Shop name", "showName", "Header at the top of the bill", true)}
+        ${tSwitch("Address", "showAddr")}
+        ${tSwitch("Phone", "showPhone")}
+        ${tSwitch("GSTIN", "showGstin")}
+        ${tSwitch("FSSAI licence", "showFssai")}
+        ${tSwitch("Cashier name", "showCashier")}
+        ${tSwitch("KOT number", "showKot", "Links the bill to the kitchen ticket")}
+        ${tSwitch("Item modifiers", "showMods", "Size · spice · steamed / fried")}
+        ${tSwitch("Discount line", "showDiscount")}
+        ${tSwitch("Thank-you line", "showThank")}
+      </div>`;
+
+    if(setSection === "tax") return `
+      <div class="set-card">
+        <h3>GST</h3>
+        <p class="lead">Split evenly into CGST and SGST on the bill. Set 0% if you are not registered.</p>
+        <div class="srow first">
+          <div>GST rate<small>Applies to new bills immediately</small></div>
+          <div class="seg">${[0,5,12,18].map(v => `<button data-gst="${v}" class="${Number(shopDraft.gstPct) === v ? "active" : ""}">${v}%</button>`).join("")}</div>
+        </div>
+        <div class="fields" style="margin-top:14px">
+          ${fInput("Custom rate %", "gstPct", {type:"number", hint:"Any value from 0 to 28"})}
+        </div>
+        ${tSwitch("Round off total", "roundOff", "Nearest rupee, printed as a round-off line")}
+      </div>
+      <div class="set-card">
+        <h3>Service charges</h3>
+        <p class="lead">Added to the order before GST.</p>
+        <div class="fields">
+          ${fInput("Delivery fee", "deliveryFee", {type:"number", hint:"Delivery orders"})}
+          ${fInput("Takeaway packaging", "takeawayFee", {type:"number", hint:"Takeaway orders"})}
+        </div>
+      </div>`;
+
+    if(setSection === "pay") return `
+      <div class="set-card">
+        <h3>Order types</h3>
+        <p class="lead">Turn off what you don't run — the buttons disappear from the order panel.</p>
+        <div class="chips">${chipList("otype", ["Dine-in", "Takeaway", "Delivery"], shopDraft.orderTypes)}</div>
+      </div>
+      <div class="set-card">
+        <h3>Payment methods</h3>
+        <p class="lead">Shown on the payment screen and in the day-close report.</p>
+        <div class="chips">${chipList("smethod", ["Cash", "UPI", "Card", "Wallet"], shopDraft.methods)}</div>
+      </div>`;
+
+    return `
+      <div class="set-card">
+        <h3>Backup</h3>
+        <p class="lead">Menu, bills and settings live in this browser. Export a copy before clearing anything.</p>
+        <div class="chips">
+          <button class="btn-sm" data-action="exportData">Export backup (.json)</button>
+          <button class="btn-sm" data-action="importData">Import backup</button>
+        </div>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </div>
+      <div class="set-card">
+        <h3>Reset</h3>
+        <div class="srow first">
+          <div>Printer settings<small>Connection, width, stability and padding</small></div>
+          <button class="btn-sm" data-action="openPrinterFromSettings">Open printer</button>
+        </div>
+        <div class="srow">
+          <div>Reset shop details<small>Name, address, tax and bill text back to the demo values</small></div>
+          <button class="btn-sm" data-action="resetShop">Reset</button>
+        </div>
+        <div class="srow">
+          <div>Factory reset<small>Erase all bills, menu edits and settings</small></div>
+          <button class="btn-sm danger" data-action="factoryReset">Erase everything</button>
+        </div>
+      </div>`;
+  }
+
+  function drawSetPreview(){
+    const box = $("#setPreview");
+    if(!box || !shopDraft) return;
+    const saved = JSON.parse(JSON.stringify(shop));
+    Object.assign(shop, shopDraft);
+    try{
+      const t = priceTotals(260, 0, 0);
+      const bill = {
+        no: 1042, at: new Date(), type: "Dine-in", table: "T-01",
+        cashier: shopDraft.cashier || "Cashier", method: "Cash",
+        tendered: Math.ceil(t.total / 100) * 100, discountPct: 0, kotNo: 12,
+        items: [
+          {name:"Classic Veg Momos", qty:2, unit:90, mods: shopDraft.showMods ? ["Full · 10 pcs","Steamed"] : []},
+          {name:"Masala Chai", qty:2, unit:40, mods: shopDraft.showMods ? ["Regular"] : []}
+        ],
+        t
+      };
+      box.textContent = jobToText(buildBillJob(bill));
+    } catch(err){
+      box.textContent = "Preview unavailable: " + err.message;
+    } finally {
+      Object.assign(shop, saved);
+    }
+  }
+
+  function saveSettings(){
+    if(!shopDraft) return;
+    shopDraft.gstPct       = Math.max(0, Math.min(28, Number(shopDraft.gstPct) || 0));
+    shopDraft.deliveryFee  = Math.max(0, Number(shopDraft.deliveryFee) || 0);
+    shopDraft.takeawayFee  = Math.max(0, Number(shopDraft.takeawayFee) || 0);
+    if(!shopDraft.orderTypes.length) shopDraft.orderTypes = ["Dine-in"];
+    if(!shopDraft.methods.length)    shopDraft.methods = ["Cash"];
+    Object.assign(shop, shopDraft);
+    state.cashier = shop.cashier;
+    if(!orderTypes().includes(state.orderType)) state.orderType = orderTypes()[0];
+    if(!payMethods().includes(state.pay.method)) state.pay.method = payMethods()[0];
+    save();
+    renderChrome();
+    renderCart();
+    renderStats();
+    shopDraft = JSON.parse(JSON.stringify(shop));
+    drawSettings();
+    toast("Settings saved");
+  }
+
+  function exportData(){
+    const data = store.read() || {};
+    const blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "momos-pos-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast("Backup downloaded");
+  }
+
+  function importData(){
+    const inp = $("#importFile");
+    if(inp) inp.click();
+  }
+
+  function resetShop(){
+    if(!confirm("Reset shop details to the demo values? Menu and bills stay untouched.")) return;
+    shopDraft = JSON.parse(JSON.stringify(DEFAULT_SHOP));
+    saveSettings();
+    toast("Shop details reset");
+  }
+
+  function factoryReset(){
+    if(!confirm("Erase ALL bills, menu changes and settings? This cannot be undone.")) return;
+    try{ localStorage.removeItem(KEY); }catch(e){}
+    location.reload();
+  }
+
+  /* ============================================================
      CLOCK + INIT
      ============================================================ */
   function tick(){
@@ -3515,6 +4044,7 @@
   }
 
   load();
+  renderChrome();
   renderCats();
   renderMenu();
   $("#tableInput").value = state.table || "";
@@ -3529,5 +4059,5 @@
   }
 })();
 </script>
-</body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6cff4daa894178d',t:'MTc5Nzc4MzQzOA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6cff4daa894178d',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
