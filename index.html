@@ -397,7 +397,7 @@
   .emoji-pick button:hover{background:#fff8ec}
   .emoji-pick button.active{background:#fdf0dc;border-color:#e0a13a}
   .checks{display:flex;flex-wrap:wrap;gap:6px}
-  .check{display:flex;align-items:center;gap:7px;padding:8px 11px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:12px;font-weight:650;color:#5c4f44;cursor:pointer;transition:.13s}
+  .check{display:flex;align-items:center;gap:7px;padding:8px 11px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:12px;font-weight:650;color:#5c4f44;cursor:pointer;transition:.13s;text-transform:none;letter-spacing:normal;margin-bottom:0}
   .check input{width:15px;height:15px;accent-color:var(--chili);margin:0}
   .check.on{background:#fff8ec;border-color:#e6cfae}
 
@@ -411,16 +411,40 @@
   .status-pill.on{background:#e6f6ee;color:#1a8a5f}
   .status-pill.demo{background:#fff4dd;color:#a06a10}
   .printer-actions{display:flex;gap:7px;margin-top:14px;flex-wrap:wrap}
-  .settings-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:12.5px;font-weight:650;color:#4a3f36}
+  .settings-row{display:flex;align-items:center;justify-content:space-between;gap:10px;row-gap:8px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line);font-size:12.5px;font-weight:650;color:#4a3f36}
+  .settings-row > div:first-child{flex:1 1 140px;min-width:120px}
+  .settings-row .seg{flex:none}
   .settings-row:last-child{border-bottom:0}
   .settings-row small{display:block;font-weight:500;color:var(--muted);font-size:10.5px;margin-top:2px}
   .seg{display:flex;gap:4px;background:#f2ebe0;padding:3px;border-radius:9px}
-  .seg button{padding:6px 11px;border-radius:7px;font-size:11.5px;font-weight:700;color:#6d6259}
+  .seg button{padding:6px 11px;border-radius:7px;font-size:11.5px;font-weight:700;color:#6d6259;white-space:nowrap}
   .seg button.active{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(35,29,24,.1)}
   .switch{position:relative;width:42px;height:24px;border-radius:99px;background:#ddd0bd;transition:.15s;flex:none;cursor:pointer}
   .switch.on{background:var(--mint)}
   .switch i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:99px;background:#fff;transition:.15s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
   .switch.on i{left:21px}
+  .status-pill.err{background:#fdeee9;color:#c2411f}
+  .pc-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;font-weight:750;color:#4a3f36;margin-bottom:9px}
+  .bt-log{
+    background:#1c1815;color:#cfc4b6;border-radius:12px;padding:10px 12px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;line-height:1.6;
+    max-height:168px;overflow:auto;
+  }
+  .logline{padding:1px 0;white-space:pre-wrap;word-break:break-word}
+  .logline .logt{color:#6f6257;margin-right:4px}
+  .logline.ok{color:#8fd8b4}
+  .logline.err{color:#ff9d7d}
+  .logline.warn{color:#f0c98a}
+  .logline.dim{color:#7d7166}
+  .bt-bar{height:6px;border-radius:99px;background:#efe6d8;overflow:hidden;margin-top:13px}
+  .bt-bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--chili-2),var(--chili));transition:width .12s linear}
+  .bt-hint{font-size:10.5px;color:var(--muted);margin-top:6px;font-weight:600;letter-spacing:.2px}
+  .char-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+  .char-row:last-child{border-bottom:0}
+  .char-uuid{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10px;color:#6d6259;word-break:break-all;line-height:1.4}
+  .props{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
+  .prop{font-size:8.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;padding:2px 5px;border-radius:4px;background:#f2ebe0;color:#a99a89}
+  .prop.on{background:#e6f6ee;color:#1a8a5f}
   .note{font-size:11px;color:var(--muted);line-height:1.55;background:#faf5ec;border:1px solid #efe4d3;border-radius:11px;padding:11px 13px}
   .note b{color:#5c4f44}
 
@@ -739,12 +763,17 @@
   };
 
   const printer = {
-    mode: "demo",      // demo | bt
-    device: null,
-    server: null,
-    char: null,
+    mode: "demo",         // demo | bt
     name: "",
-    width: 32,         // chars: 32 = 58mm, 48 = 80mm
+    width: 32,            // chars: 32 = 58 mm, 48 = 80 mm
+    char: null,           // active GATT characteristic
+    charUuid: "",         // remembered write characteristic
+    deviceId: "",         // remembered device (for reconnect)
+    allDevices: true,     // show every BLE device in the chooser
+    chunk: 100,           // bytes per BLE write
+    delay: 10,            // ms between chunks
+    retries: 1,           // re-writes per failed chunk
+    autoReconnect: true,
     autoPrintReceipt: true,
     autoPrintKot: false,
     showPreview: true
@@ -763,6 +792,7 @@
   const col = (l, r, w) => { const pad = w - l.length - r.length; return l + " ".repeat(Math.max(1, pad)) + r; };
   const center = (t, w) => { const pad = w - t.length; if(pad <= 0) return t; const l = Math.floor(pad/2); return " ".repeat(l) + t; };
   const wrap = (t, w) => { const out=[]; let line=""; t.split(/\s+/).forEach(word => { if((line + " " + word).trim().length > w){ out.push(line.trim()); line = word; } else { line += " " + word; } }); if(line.trim()) out.push(line.trim()); return out; };
+  const wrapIndent = (t, indent, w) => wrap(t, Math.max(8, w - indent.length)).map(l => indent + l);
   const itemById = id => state.items.find(i => i.id === id);
   const catById = id => state.cats.find(c => c.id === id);
 
@@ -789,8 +819,11 @@
       orderType: state.orderType,
       table: state.table,
       discountPct: state.discountPct,
-      printer: {width: printer.width, mode: printer.mode, showPreview: printer.showPreview,
-                autoPrintReceipt: printer.autoPrintReceipt, autoPrintKot: printer.autoPrintKot}
+      printer: {width: printer.width, showPreview: printer.showPreview,
+                autoPrintReceipt: printer.autoPrintReceipt, autoPrintKot: printer.autoPrintKot,
+                allDevices: printer.allDevices, chunk: printer.chunk, delay: printer.delay,
+                retries: printer.retries, autoReconnect: printer.autoReconnect,
+                charUuid: printer.charUuid, deviceId: printer.deviceId}
     });
   }
 
@@ -809,11 +842,18 @@
     if(d.table) state.table = d.table;
     if(typeof d.discountPct === "number") state.discountPct = d.discountPct;
     if(d.printer){
-      if(d.printer.width) printer.width = d.printer.width;
-      if(d.printer.mode) printer.mode = d.printer.mode;
-      if(typeof d.printer.showPreview === "boolean") printer.showPreview = d.printer.showPreview;
-      if(typeof d.printer.autoPrintReceipt === "boolean") printer.autoPrintReceipt = d.printer.autoPrintReceipt;
-      if(typeof d.printer.autoPrintKot === "boolean") printer.autoPrintKot = d.printer.autoPrintKot;
+      const P = d.printer;
+      if(P.width) printer.width = P.width;
+      if(typeof P.showPreview === "boolean") printer.showPreview = P.showPreview;
+      if(typeof P.autoPrintReceipt === "boolean") printer.autoPrintReceipt = P.autoPrintReceipt;
+      if(typeof P.autoPrintKot === "boolean") printer.autoPrintKot = P.autoPrintKot;
+      if(typeof P.allDevices === "boolean") printer.allDevices = P.allDevices;
+      if(typeof P.autoReconnect === "boolean") printer.autoReconnect = P.autoReconnect;
+      if(P.chunk) printer.chunk = P.chunk;
+      if(typeof P.delay === "number") printer.delay = P.delay;
+      if(typeof P.retries === "number") printer.retries = P.retries;
+      if(P.charUuid) printer.charUuid = P.charUuid;
+      if(P.deviceId) printer.deviceId = P.deviceId;
     }
     state.lastBill = state.bills[0] || null;
   }
@@ -1248,9 +1288,9 @@
         <div class="scroll-list" style="margin-top:6px">
           ${filtered.length ? filtered.map(b => `
             <div class="bill-row${b.voided ? " voided" : ""}">
-              <div class="avatar" style="width:36px;height:36px;font-size:11px">#${String(b.no).slice(-3)}</div>
+              <div class="avatar" style="width:44px;height:36px;border-radius:9px;font-size:10.5px">#${b.no}</div>
               <div>
-                <div class="bill-no">${b.items.reduce((s,l)=>s+l.qty,0)} items · ${esc(b.type)}${b.table ? " · " + esc(b.table) : ""}</div>
+                <div class="bill-no">${b.items.reduce((s,l)=>s+l.qty,0)} item${b.items.reduce((s,l)=>s+l.qty,0) === 1 ? "" : "s"} · ${esc(b.type)}${b.table ? " · " + esc(b.table) : ""}</div>
                 <div class="bill-meta">${clockTime(b.at)}${b.kotNo ? " · KOT #" + b.kotNo : ""}${b.t.disc ? " · −" + money(b.t.disc) : ""}</div>
               </div>
               <div style="text-align:right">
@@ -1300,8 +1340,8 @@
         <input class="cat-input" data-catname="${esc(c.id)}" value="${esc(c.name)}" maxlength="28">
         <div class="cat-acts">
           <span class="cat-count">${n} item${n === 1 ? "" : "s"}</span>
-          <button class="sq" data-catup="${i}" ${i === 0 ? "disabled style=opacity:.35" : ""}>↑</button>
-          <button class="sq" data-catdown="${i}" ${i === state.cats.length - 1 ? "disabled style=opacity:.35" : ""}>↓</button>
+          <button class="sq" data-catup="${i}" ${i === 0 ? 'disabled style="opacity:.35"' : ""}>↑</button>
+          <button class="sq" data-catdown="${i}" ${i === state.cats.length - 1 ? 'disabled style="opacity:.35"' : ""}>↓</button>
           <button class="sq danger" data-catdel="${esc(c.id)}">✕</button>
         </div>
       </div>`;
@@ -1312,7 +1352,7 @@
         <div class="item-emoji">${it.emoji || "🥟"}</div>
         <div>
           <div class="item-nm">${esc(it.name)}</div>
-          <div class="item-sub">${esc(catById(it.cat) ? catById(it.cat).name : "Uncategorised")} · ${money(it.price)}${it.mods && it.mods.length ? " · " + it.mods.length + " options" : ""}</div>
+          <div class="item-sub">${esc(catById(it.cat) ? catById(it.cat).name : "Uncategorised")} · ${money(it.price)}${it.mods && it.mods.length ? " · " + it.mods.length + " option" + (it.mods.length === 1 ? "" : "s") : ""}</div>
         </div>
         <div class="cat-acts">
           <button class="btn-mini" data-edititem="${esc(it.id)}">Edit</button>
@@ -1413,106 +1453,346 @@
   }
 
   /* ============================================================
-     BLUETOOTH PRINTER  (ESC/POS over BLE)
+     BLUETOOTH PRINTER ENGINE  ·  Web Bluetooth (BLE) + ESC/POS
      ============================================================ */
-  const BT_SERVICES = [
-    0x18f0, 0xff00, 0xffe0, 0xffe1, 0xfee7, 0xfff0,
-    "000018f0-0000-1000-8000-00805f9b34fb",
-    "0000ff00-0000-1000-8000-00805f9b34fb",
-    "0000ffe0-0000-1000-8000-00805f9b34fb",
-    "49535343-fe7d-4ae5-8fa9-9fafd205e455",
-    "e7810a71-73ae-499d-8c15-faa9aef0c3f2"
+
+  // Services BLE thermal printers / serial bridges commonly expose,
+  // with the characteristic each one uses for host -> printer data.
+  const KNOWN_SERVICES = [
+    {svc:"000018f0-0000-1000-8000-00805f9b34fb", label:"ESC/POS 18F0",    chr:["00002af1-0000-1000-8000-00805f9b34fb"]},
+    {svc:"0000ff00-0000-1000-8000-00805f9b34fb", label:"FF00 printer",    chr:["0000ff02-0000-1000-8000-00805f9b34fb","0000ff01-0000-1000-8000-00805f9b34fb"]},
+    {svc:"0000ffe0-0000-1000-8000-00805f9b34fb", label:"HM-10 / FFE0",    chr:["0000ffe1-0000-1000-8000-00805f9b34fb"]},
+    {svc:"0000fee7-0000-1000-8000-00805f9b34fb", label:"Goojprt FEE7",    chr:["0000fec7-0000-1000-8000-00805f9b34fb","0000fec8-0000-1000-8000-00805f9b34fb"]},
+    {svc:"0000fff0-0000-1000-8000-00805f9b34fb", label:"FFF0 printer",    chr:["0000fff2-0000-1000-8000-00805f9b34fb","0000fff1-0000-1000-8000-00805f9b34fb"]},
+    {svc:"49535343-fe7d-4ae5-8fa9-9fafd205e455", label:"Microchip UART",  chr:["49535343-8841-43f4-a8d4-ecbe34729bb3"]},
+    {svc:"6e400001-b5a3-f393-e0a9-e50e24dcca9e", label:"Nordic UART",     chr:["6e400002-b5a3-f393-e0a9-e50e24dcca9e"]},
+    {svc:"e7810a71-73ae-499d-8c15-faa9aef0c3f2", label:"Catiga E7810A71", chr:["bef8d6c9-9c21-4c9e-b632-bd58c1009f9f"]},
+    {svc:"0000ff90-0000-1000-8000-00805f9b34fb", label:"FF90 printer",    chr:["0000ff91-0000-1000-8000-00805f9b34fb"]},
+    {svc:"0000ffd0-0000-1000-8000-00805f9b34fb", label:"FFD0 printer",    chr:["0000ffd1-0000-1000-8000-00805f9b34fb"]},
+    {svc:"0000ff10-0000-1000-8000-00805f9b34fb", label:"FF10 printer",    chr:["0000ff11-0000-1000-8000-00805f9b34fb"]},
+    {svc:"0000ae30-0000-1000-8000-00805f9b34fb", label:"AE30 printer",    chr:["0000ae01-0000-1000-8000-00805f9b34fb"]}
   ];
 
-  function updateBtDot(){
-    const on = printer.mode === "bt" && !!printer.char;
-    $("#btDot").classList.toggle("on", on);
+  const BT_OPTIONAL_SERVICES = Array.from(new Set(
+    KNOWN_SERVICES.map(s => s.svc).concat(KNOWN_SERVICES.reduce((a, s) => a.concat(s.chr), []))
+      .concat(["0000ffe1-0000-1000-8000-00805f9b34fb","0000fec0-0000-1000-8000-00805f9b34fb","0000ffb0-0000-1000-8000-00805f9b34fb"])
+  ));
+
+  // Optional narrowing of the browser's device chooser.
+  const NAME_PREFIXES = ["MTP","MPT","PT-","PT2","PT2","POS","Print","Printer","GP-","RPP","GT-",
+    "BT","Blue","Therm","HM-","SPP","ZJ-","QS-","Phomemo","NIIMBOT","PeriPage","Panda","M0","M1",
+    "D1","T0","iDPRT","Xprinter","Catiga","GOOJPRT","Mini","58","80"];
+
+  const bt = {
+    state: "idle",       // idle | requesting | connecting | discovering | ready | printing | error
+    device: null, server: null, char: null, name: "", id: "",
+    chars: [], services: [], log: [], progress: 0, manualOff: false
+  };
+
+  const BT_STATES = {
+    idle:        {label:"Not connected", sub:"Demo mode — jobs render as previews you can download", cls:"demo"},
+    requesting:  {label:"Choosing",      sub:"Pick your printer in the browser dialog", cls:"demo"},
+    connecting:  {label:"Connecting",    sub:"Opening a GATT connection…", cls:"demo"},
+    discovering: {label:"Discovering",   sub:"Reading the printer's service table…", cls:"demo"},
+    ready:       {label:"Connected",     sub:"ESC/POS over BLE — ready to print", cls:"on"},
+    printing:    {label:"Printing",      sub:"Streaming data to the printer…", cls:"demo"},
+    error:       {label:"Error",         sub:"Check the log below", cls:"err"}
+  };
+
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const isBtPanelOpen = () => !modal.hidden && !!sheet.querySelector("#btLog");
+
+  function setBtState(s, note){
+    bt.state = s;
+    if(s !== "printing") bt.progress = 0;
+    if(note) btLog(note, s === "error" ? "err" : "ok");
+    updateBtDot();
+    if(isBtPanelOpen()) drawPrinterPanel();
   }
 
-  async function connectPrinter(){
-    if(!navigator.bluetooth){
-      toast("Web Bluetooth isn't available here — switched to demo mode", "err");
-      printer.mode = "demo"; save(); drawPrinterPanel();
+  function btLog(msg, kind){
+    bt.log.push({t:new Date(), msg, kind:kind || ""});
+    if(bt.log.length > 300) bt.log.shift();
+    renderBtLog();
+  }
+
+  function renderBtLog(){
+    const el = document.getElementById("btLog");
+    if(!el) return;
+    el.innerHTML = bt.log.length
+      ? bt.log.map(l => `<div class="logline ${l.kind}"><span class="logt">${l.t.toLocaleTimeString("en-IN",{hour12:false})}</span> ${esc(l.msg)}</div>`).join("")
+      : `<div class="logline dim">No activity yet — tap “Scan for printer”.</div>`;
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function setBtProgress(p){
+    bt.progress = p;
+    const bar = document.getElementById("btBar");
+    if(bar) bar.style.width = Math.round(p * 100) + "%";
+    const pct = document.getElementById("btPct");
+    if(pct) pct.textContent = bt.state === "printing" ? "Sending " + Math.round(p * 100) + "%" : pct.textContent;
+  }
+
+  function labelForService(uuid){
+    const k = KNOWN_SERVICES.find(x => x.svc === uuid);
+    if(k) return k.label;
+    return "SVC " + (uuid.startsWith("0000") ? uuid.slice(4, 8).toUpperCase() : uuid.slice(0, 8));
+  }
+
+  function chooseChar(){
+    // 1) the characteristic the user picked before
+    if(printer.charUuid){
+      const saved = bt.chars.find(c => c.char === printer.charUuid);
+      if(saved) return saved;
+    }
+    // 2) the documented write characteristic for a known printer service
+    for(const k of KNOWN_SERVICES){
+      const hit = bt.chars.find(c => c.service === k.svc && k.chr.includes(c.char));
+      if(hit) return hit;
+    }
+    // 3) any writable characteristic, preferring ones that need no ACK
+    return bt.chars.slice().sort((a, b) => (b.props.writeWithoutResponse ? 1 : 0) - (a.props.writeWithoutResponse ? 1 : 0))[0];
+  }
+
+  function btUseChar(uuid){
+    const c = bt.chars.find(x => x.char === uuid);
+    if(!c) return;
+    bt.char = c.ref;
+    printer.char = c.ref;
+    printer.mode = "bt";
+    printer.charUuid = uuid;
+    printer.name = bt.name;
+    updateBtDot();
+    btLog(`Write characteristic set: ${uuid}`, "ok");
+    save();
+    setBtState("ready", "Printer ready");
+  }
+
+  function updateBtDot(){
+    const on = !!bt.char && (bt.state === "ready" || bt.state === "printing");
+    const dot = document.getElementById("btDot");
+    if(dot) dot.classList.toggle("on", on);
+  }
+
+  function btOnDisconnect(){
+    bt.char = null; bt.server = null; bt.progress = 0;
+    printer.char = null; printer.mode = "demo";
+    updateBtDot();
+    if(bt.manualOff){
+      btLog("Disconnected.", "warn");
+      setBtState("idle", "Printer disconnected — demo mode");
       return;
     }
+    btLog("Printer disconnected (link lost).", "warn");
+    if(printer.autoReconnect && bt.device){
+      btReconnect(true);
+    } else {
+      setBtState("error", "Disconnected — tap Reconnect");
+    }
+  }
+
+  async function btAttach(device){
+    bt.device = device;
+    bt.name = device.name || ("BT-" + String(device.id).slice(-4));
+    bt.id = device.id;
+    try { device.removeEventListener("gattserverdisconnected", btOnDisconnect); } catch(e){}
+    device.addEventListener("gattserverdisconnected", btOnDisconnect);
+
+    setBtState("connecting", `Connecting to ${bt.name}…`);
     try {
-      drawPrinterPanel("Searching for printers…");
-      const device = await navigator.bluetooth.requestDevice({acceptAllDevices:true, optionalServices:BT_SERVICES});
-      printer.device = device;
-      device.addEventListener("gattserverdisconnected", () => {
-        printer.char = null; printer.server = null;
-        updateBtDot();
-        if(!modal.hidden && sheet.querySelector(".printer-card")) drawPrinterPanel();
-        toast("Printer disconnected", "err");
-      });
-      const server = await device.gatt.connect();
-      printer.server = server;
-      const services = await server.getPrimaryServices();
-      let found = null;
+      const server = device.gatt.connected ? device.gatt : await device.gatt.connect();
+      if(bt.manualOff){
+        try { server.disconnect(); } catch(e){}
+        btLog("Connect aborted — printer was switched off manually.", "warn");
+        setBtState("idle", "Printer disconnected — demo mode");
+        return;
+      }
+      bt.server = server;
+
+      setBtState("discovering", "Connected. Discovering services…");
+      let services = [];
+      try { services = await server.getPrimaryServices(); }
+      catch(e){ btLog("Service discovery limited: " + (e.message || e), "warn"); }
+
+      if(!services.length){
+        // some firmware only exposes services you ask for by UUID
+        for(const k of KNOWN_SERVICES){
+          try { services.push(await server.getPrimaryService(k.svc)); } catch(e){}
+        }
+        if(services.length) btLog("Found services by known UUID probe.", "ok");
+      }
+      bt.services = services;
+
+      bt.chars = [];
       for(const s of services){
         let chars = [];
         try { chars = await s.getCharacteristics(); } catch(e){ continue; }
-        for(const ch of chars){
-          const p = ch.properties;
-          if(p.write || p.writeWithoutResponse){ found = ch; break; }
+        for(const c of chars){
+          const p = c.properties || {};
+          if(p.write || p.writeWithoutResponse){
+            bt.chars.push({service:(s.uuid || "").toLowerCase(), char:(c.uuid || "").toLowerCase(), props:p, ref:c});
+          }
         }
-        if(found) break;
       }
-      if(!found) throw new Error("No writable characteristic found on this printer");
-      printer.char = found;
-      printer.name = device.name || "BT printer";
-      printer.mode = "bt";
-      save();
-      updateBtDot();
-      drawPrinterPanel();
-      toast(`Connected to ${printer.name}`);
+      btLog(`${services.length} service(s) · ${bt.chars.length} writable characteristic(s) found.`, "ok");
+      if(!bt.chars.length) throw new Error("No writable characteristic — this device isn't an ESC/POS printer");
+
+      const pick = chooseChar();
+      btUseChar(pick.char);
+      toast(`Connected to ${bt.name}`);
     } catch(err){
-      const msg = String(err && err.message || err);
-      if(/cancel/i.test(msg)) toast("Pairing cancelled");
-      else toast("Couldn't connect: " + msg.slice(0, 70), "err");
-      if(!printer.char){ printer.mode = "demo"; }
-      save(); updateBtDot();
-      if(!modal.hidden) drawPrinterPanel();
+      const m = String(err && err.message || err);
+      btLog("Connection failed: " + m, "err");
+      setBtState("error", "Connection failed");
+      toast("Connection failed: " + m.slice(0, 60), "err");
     }
   }
 
+  async function connectPrinter(){
+    bt.manualOff = false;
+    if(!navigator.bluetooth){
+      btLog("Web Bluetooth is unavailable in this browser/context.", "err");
+      toast("This browser has no Web Bluetooth — use Chrome or Edge", "err");
+      if(isBtPanelOpen()) drawPrinterPanel();
+      return;
+    }
+    if(!window.isSecureContext){
+      btLog("Page is not a secure context — Bluetooth needs https:// or localhost.", "err");
+      toast("Bluetooth needs https:// or localhost", "err");
+      if(isBtPanelOpen()) drawPrinterPanel();
+      return;
+    }
+    setBtState("requesting", printer.allDevices
+      ? "Opening the device chooser (all nearby BLE devices)…"
+      : "Opening the device chooser (printer names only)…");
+    try {
+      const options = printer.allDevices
+        ? {acceptAllDevices:true, optionalServices:BT_OPTIONAL_SERVICES}
+        : {filters:NAME_PREFIXES.map(p => ({namePrefix:p})), optionalServices:BT_OPTIONAL_SERVICES};
+      const device = await navigator.bluetooth.requestDevice(options);
+      btLog(`Device chosen: ${device.name || device.id}`, "ok");
+      printer.deviceId = device.id;
+      save();
+      await btAttach(device);
+    } catch(err){
+      const m = String(err && err.message || err);
+      if(/cancel|chooser|user gesture|no device/i.test(m)){
+        btLog("Chooser closed — no device selected.", "warn");
+        setBtState(bt.char ? "ready" : "idle");
+      } else {
+        btLog("Scan failed: " + m, "err");
+        setBtState("error", "Scan failed");
+        toast("Scan failed: " + m.slice(0, 60), "err");
+      }
+    }
+  }
+
+  async function btReconnect(auto){
+    if(!auto) bt.manualOff = false;
+    if(!auto && (!navigator.bluetooth || !window.isSecureContext)){
+      btLog("Bluetooth needs Chrome/Edge over https:// or localhost.", "err");
+      if(isBtPanelOpen()) drawPrinterPanel();
+      return false;
+    }
+    if(bt.manualOff && auto) return false;
+    if(!bt.device){
+      try {
+        if(navigator.bluetooth && navigator.bluetooth.getDevices){
+          const known = await navigator.bluetooth.getDevices();
+          const match = known.find(d => d.id === printer.deviceId) || known[0];
+          if(match){ bt.device = match; btLog(`Found previously allowed device: ${match.name || match.id}`, "ok"); }
+        }
+      } catch(e){ /* not supported */ }
+    }
+    if(!bt.device){
+      btLog("No known device to reconnect — scan instead.", "warn");
+      if(!auto){ if(isBtPanelOpen()) drawPrinterPanel(); }
+      return false;
+    }
+    btLog(auto ? "Attempting automatic reconnect…" : "Reconnecting…", "warn");
+    await btAttach(bt.device);
+    return bt.state === "ready";
+  }
+
+  function reconnectPrinter(){ btReconnect(false); }
+
   function disconnectPrinter(){
-    try { if(printer.device && printer.device.gatt.connected) printer.device.gatt.disconnect(); } catch(e){}
-    printer.char = null; printer.server = null; printer.name = "";
-    printer.mode = "demo";
-    save(); updateBtDot(); drawPrinterPanel();
+    bt.manualOff = true;
+    try { if(bt.device && bt.device.gatt && bt.device.gatt.connected) bt.device.gatt.disconnect(); } catch(e){}
+    bt.char = null; bt.server = null; bt.progress = 0;
+    printer.char = null; printer.mode = "demo";
+    updateBtDot();
+    btLog("Disconnected by user.", "warn");
+    setBtState("idle", "Printer disconnected — demo mode");
     toast("Printer disconnected — demo mode on");
   }
 
-  async function btWrite(bytes){
-    const ch = printer.char;
+  function forgetPrinter(){
+    bt.manualOff = true;
+    try { if(bt.device && bt.device.gatt && bt.device.gatt.connected) bt.device.gatt.disconnect(); } catch(e){}
+    bt.device = null; bt.char = null; bt.server = null; bt.chars = []; bt.name = "";
+    printer.deviceId = ""; printer.charUuid = ""; printer.char = null; printer.mode = "demo";
+    updateBtDot(); save();
+    setBtState("idle", "Device forgotten.");
+    toast("Paired device forgotten");
+  }
+
+  async function btWriteBytes(bytes){
+    const ch = bt.char;
     if(!ch) throw new Error("Printer not connected");
-    const size = 100;
-    for(let i = 0; i < bytes.length; i += size){
-      const chunk = bytes.slice(i, i + size);
-      if(ch.properties.writeWithoutResponse && ch.writeValueWithoutResponse){
-        await ch.writeValueWithoutResponse(chunk);
-      } else {
-        await ch.writeValue(chunk);
+    const chunk = Math.max(20, Math.min(180, printer.chunk | 0 || 100));
+    const delay = Math.max(0, printer.delay | 0);
+    const total = bytes.length;
+    let sent = 0;
+    setBtProgress(0);
+    btLog(`Streaming ${total} bytes in ${Math.ceil(total / chunk)} chunk(s) of ${chunk}B…`, "");
+
+    while(sent < total){
+      const part = bytes.slice(sent, sent + chunk);
+      let ok = false, lastErr = null;
+      for(let attempt = 0; attempt <= printer.retries && !ok; attempt++){
+        try {
+          if(ch.properties.writeWithoutResponse && ch.writeValueWithoutResponse){
+            await ch.writeValueWithoutResponse(part);
+          } else if(ch.writeValueWithResponse && ch.properties.write){
+            await ch.writeValueWithResponse(part);
+          } else {
+            await ch.writeValue(part);
+          }
+          ok = true;
+        } catch(err){
+          lastErr = err;
+          if(attempt < printer.retries){ btLog(`Chunk retry ${attempt + 1}…`, "warn"); await sleep(150); }
+        }
       }
-      await new Promise(r => setTimeout(r, 24));
+      if(!ok) throw lastErr || new Error("Write failed");
+      sent += part.length;
+      setBtProgress(sent / total);
+      if(delay) await sleep(delay);
     }
+    await sleep(150);   // let the printer finish flushing before the cut
+    setBtProgress(1);
   }
 
   /* ---- ESC/POS job builder: fixed-width text lines + style flags ---- */
+  // thermal printers only speak a 7-bit code page, so normalise typography
+  const ASCII_MAP = {"·":"-","–":"-","—":"-","₹":"Rs.","’":"'","‘":"'","“":"\"","”":"\"","…":"...","×":"x","≥":">=","≤":"<=","→":"->","•":"*"};
+  function ascii(t){
+    return String(t == null ? "" : t).replace(/[^\x20-\x7E]/g, ch => ASCII_MAP[ch] !== undefined ? ASCII_MAP[ch] : "?");
+  }
   function makeJob(){
     const w = printer.width;
     const job = {width:w, lines:[]};
     const api = {
       job,
-      raw(t, o){ job.lines.push(Object.assign({text:t}, o || {})); return api; },
+      raw(t, o){ job.lines.push(Object.assign({text:ascii(t)}, o || {})); return api; },
       text(t, o){ return api.raw(t, o); },
-      center(t, o){ return api.raw(center(t, w), o); },
-      lr(l, r, o){ return api.raw(col(l, r, w), o); },
+      center(t, o){ return api.raw(center(ascii(t), w), o); },
+      lr(l, r, o){ return api.raw(col(ascii(l), ascii(r), w), o); },
       hr(ch){ return api.raw((ch || "-").repeat(w)); },
       blank(n){ for(let i = 0; i < (n || 1); i++) api.raw(""); return api; },
       wrapText(t){ wrap(t, w).forEach(l => api.raw(l)); return api; },
-      bigText(t, o){ job.lines.push(Object.assign({text:t, big:true}, o || {})); return api; }
+      bigText(t, o){ job.lines.push(Object.assign({text:ascii(t), big:true}, o || {})); return api; }
     };
     return api;
   }
@@ -1530,9 +1810,9 @@
     j.lr("Cashier: " + bill.cashier, bill.kotNo ? "KOT #" + bill.kotNo : "");
     j.hr("=");
     bill.items.forEach(l => {
-      j.lr(l.name.slice(0, printer.width - 10), rs(l.unit * l.qty));
+      j.lr(ascii(l.name).slice(0, printer.width - 12), rs(l.unit * l.qty));
       j.raw("  " + l.qty + " x " + rs(l.unit));
-      if(l.mods && l.mods.length) wrap("  " + l.mods.join(", "), printer.width).forEach(x => j.raw(x));
+      if(l.mods && l.mods.length) wrapIndent(ascii(l.mods.join(", ")), "  ", printer.width).forEach(x => j.raw(x));
     });
     j.hr("-");
     j.lr("Subtotal", rs(t.sub));
@@ -1562,9 +1842,9 @@
     j.lr("Cashier", kot.cashier);
     j.hr("=");
     kot.items.forEach((l, i) => {
-      j.raw((i + 1) + ". " + l.name, {bold:true});
+      j.raw((i + 1) + ". " + ascii(l.name), {bold:true});
       j.raw("   QTY " + l.qty);
-      if(l.mods && l.mods.length) wrap("   > " + l.mods.join(", "), w).forEach(x => j.raw(x));
+      if(l.mods && l.mods.length) wrapIndent("> " + ascii(l.mods.join(", ")), "   ", w).forEach(x => j.raw(x));
     });
     j.hr("-");
     j.lr("Items", String(kot.items.reduce((s, l) => s + l.qty, 0)));
@@ -1604,17 +1884,13 @@
   }
 
   function jobToText(job){
-    return job.lines.map(l => {
-      if(l.big) return l.text;
-      return l.text;
-    }).join("\n");
+    return job.lines.map(l => l.text).join("\n");
   }
 
   const ESC = 0x1B, GS = 0x1D;
   function jobToBytes(job){
     const out = [];
     const push = (...a) => out.push(...a);
-    const enc = new TextEncoder();
     push(ESC, 0x40);                 // init
     push(ESC, 0x33, 0x18);           // line spacing 24
     job.lines.forEach(l => {
@@ -1625,30 +1901,33 @@
       const txt = l.big ? l.text.slice(0, Math.floor(job.width / 2)) : l.text;
       Array.from(txt).forEach(ch => {
         const code = ch.charCodeAt(0);
-        push(code < 128 ? code : 63); // '?' for non-ASCII glyphs
+        push(code < 128 ? code : 63);
       });
       push(0x0A);
     });
     push(GS, 0x21, 0x00);
     push(ESC, 0x45, 0x00);
-    push(ESC, 0x64, 0x04);           // feed 4
+    push(ESC, 0x64, 0x04);           // feed 4 lines
     push(GS, 0x56, 0x42, 0x00);      // partial cut
     return new Uint8Array(out);
   }
 
   async function sendJob(job, opts){
     opts = opts || {};
-    const text = jobToText(job);
-    if(printer.mode === "bt" && printer.char){
+    if(printer.mode === "bt" && bt.char){
       try {
-        await btWrite(jobToBytes(job));
-        toast(opts.label ? opts.label + " sent to printer" : "Printed");
+        setBtState("printing", `Printing “${opts.label || "job"}” — ${job.lines.length} lines…`);
+        await btWriteBytes(jobToBytes(job));
+        btLog("Print job acknowledged by the printer.", "ok");
+        setBtState("ready", "Print sent");
+        toast(opts.label ? opts.label + " printed" : "Printed");
       } catch(err){
+        btLog("Print failed: " + (err.message || err), "err");
+        setBtState("error", "Print failed");
         toast("Print failed: " + String(err.message || err).slice(0, 60), "err");
       }
       return;
     }
-    // demo mode
     if(opts.silent) return;
     showPrintPreview(job, opts.title || "Print preview", opts);
   }
@@ -1659,47 +1938,101 @@
     const text = jobToText(job);
     openModal(`
       <div class="sheet-head">
-        <div><h3>${esc(title)}</h3><p>${printer.mode === "bt" ? "Connected printer ready" : "Demo printer — this is exactly what your thermal printer will output."}</p></div>
+        <div><h3>${esc(title)}</h3><p>${printer.mode === "bt" && bt.char ? "Printer ready — send it straight through." : "Demo printer — this is exactly what your thermal printer will output."}</p></div>
         <button class="x" data-action="close" aria-label="Close">✕</button>
       </div>
       <div class="sheet-body">
         <div class="preview${job.width > 40 ? " big" : ""}" id="previewBox">${esc(text)}</div>
         <div class="receipt-actions">
           <button class="btn-secondary" data-action="downloadJob">Download .txt</button>
-          <button class="btn-primary" data-action="btPrintJob">${printer.mode === "bt" ? "Send to printer" : "Connect Bluetooth printer"}</button>
+          <button class="btn-primary" data-action="btPrintJob">${printer.mode === "bt" && bt.char ? "Send to printer" : "Pair printer"}</button>
         </div>
         <div class="note" style="margin-top:12px">Paper width ${printer.width === 32 ? "58 mm (32 chars)" : "80 mm (48 chars)"} · ESC/POS · ${job.lines.length} lines</div>
       </div>`, {slim:true});
   }
 
   function drawPrinterPanel(note){
-    const connected = printer.mode === "bt" && !!printer.char;
-    const btSupported = !!navigator.bluetooth;
+    const s = BT_STATES[bt.state] || BT_STATES.idle;
+    const connected = !!bt.char && printer.mode === "bt";
+    const supported = !!navigator.bluetooth;
+    const secure = window.isSecureContext;
+    const sub = note || (connected
+      ? `${bt.name} · ESC/POS ready`
+      : !supported ? "This browser has no Web Bluetooth — use Chrome or Edge"
+      : !secure ? "Bluetooth needs https:// or localhost"
+      : s.sub);
+
+    const seg = (key, vals, cur, fmt) => `
+      <div class="seg">
+        ${vals.map(v => `<button data-${key}="${v}" class="${v === cur ? "active" : ""}">${fmt ? fmt(v) : v}</button>`).join("")}
+      </div>`;
+
     openModal(`
       <div class="sheet-head">
-        <div><h3>Printer</h3><p>Pair a Bluetooth thermal printer for receipts and kitchen tickets (KOT).</p></div>
+        <div><h3>Printer &amp; Bluetooth</h3><p>Pair a BLE thermal printer to print bills and kitchen tickets (KOT).</p></div>
         <button class="x" data-action="close" aria-label="Close">✕</button>
       </div>
       <div class="sheet-body">
+
         <div class="printer-card">
           <div class="pc-top">
             <div class="pc-icon">🖨️</div>
-            <div>
-              <div class="pc-name">${connected ? esc(printer.name) : (btSupported ? "No printer paired" : "Bluetooth not supported here")}</div>
-              <div class="pc-sub">${note ? esc(note) : connected ? "ESC/POS over BLE · ready" : "Demo mode prints a preview you can download"}</div>
+            <div style="min-width:0">
+              <div class="pc-name">${connected ? esc(bt.name) : "No printer connected"}</div>
+              <div class="pc-sub">${esc(sub)}</div>
             </div>
-            <span class="status-pill ${connected ? "on" : printer.mode === "demo" ? "demo" : ""}">
-              ${connected ? "Connected" : "Demo"}
-            </span>
+            <span class="status-pill ${s.cls}">${s.label}</span>
           </div>
           <div class="printer-actions">
             ${connected
-              ? `<button class="btn-mini danger" data-action="btDisconnect">Disconnect</button>`
-              : `<button class="btn-mini dark" data-action="btConnect">Connect Bluetooth printer</button>`}
+              ? `<button class="btn-mini danger" data-action="btDisconnect">Disconnect</button>
+                 <button class="btn-mini" data-action="btReconnect">Reconnect</button>`
+              : `<button class="btn-mini dark" data-action="btConnect">${bt.device ? "Reconnect / scan" : "Scan for printer"}</button>`}
+            ${bt.device && !connected ? `<button class="btn-mini" data-action="btForget">Forget device</button>` : ""}
             <button class="btn-mini" data-action="testPrint">Test print</button>
           </div>
-          ${!btSupported ? `<div class="note" style="margin-top:12px">This browser has no Web Bluetooth. Open this file in <b>Chrome or Edge</b> (desktop, or Android over HTTPS) to pair a printer. Everything else works fine in demo mode.</div>` : ""}
+          <div class="bt-bar"><i id="btBar" style="width:${Math.round((bt.progress || 0) * 100)}%"></i></div>
+          <div class="bt-hint" id="btPct">
+            ${bt.state === "printing" ? "Sending " + Math.round((bt.progress || 0) * 100) + "%"
+              : connected ? "Connected · " + bt.chars.length + " writable characteristic(s)"
+              : !supported ? "Web Bluetooth unavailable"
+              : !secure ? "Insecure context"
+              : "Idle · demo mode"}
+          </div>
         </div>
+
+        <div class="printer-card">
+          <div class="pc-row">
+            <span>Connection log</span>
+            <span style="display:flex;gap:6px">
+              <button class="btn-mini" data-action="btCopyLog">Copy</button>
+              <button class="btn-mini" data-action="btClearLog">Clear</button>
+            </span>
+          </div>
+          <div class="bt-log" id="btLog"></div>
+        </div>
+
+        ${bt.chars.length ? `
+        <div class="printer-card">
+          <div class="pc-row">
+            <span>Write characteristic</span>
+            <span style="font-size:10.5px;color:#8b7d6f">${bt.chars.length} found</span>
+          </div>
+          ${bt.chars.map((c, i) => `
+            <div class="char-row">
+              <div style="min-width:0">
+                <div class="char-uuid">${esc(labelForService(c.service))} · ${esc(c.char)}</div>
+                <div class="props">
+                  <span class="prop ${c.props.write ? "on" : ""}">write</span>
+                  <span class="prop ${c.props.writeWithoutResponse ? "on" : ""}">no-ack</span>
+                  <span class="prop ${c.props.notify ? "on" : ""}">notify</span>
+                </div>
+              </div>
+              <button class="btn-mini ${printer.charUuid === c.char ? "dark" : ""}" data-usechar="${i}">
+                ${printer.charUuid === c.char ? "In use" : "Use"}
+              </button>
+            </div>`).join("")}
+        </div>` : ""}
 
         <div class="printer-card">
           <div class="settings-row">
@@ -1710,6 +2043,26 @@
             </div>
           </div>
           <div class="settings-row">
+            <div>Show all Bluetooth devices<small>Off = only names that look like printers</small></div>
+            <div class="switch${printer.allDevices ? " on" : ""}" data-toggle="allDevices"><i></i></div>
+          </div>
+          <div class="settings-row">
+            <div>Chunk size<small>Smaller is safer, bigger is faster</small></div>
+            ${seg("pchunk", [20, 100, 180], printer.chunk, v => v + "B")}
+          </div>
+          <div class="settings-row">
+            <div>Delay between chunks<small>Raise this if prints come out garbled</small></div>
+            ${seg("pdelay", [0, 10, 25, 50], printer.delay, v => v + "ms")}
+          </div>
+          <div class="settings-row">
+            <div>Retries per chunk<small>Resend a failed chunk automatically</small></div>
+            ${seg("pretries", [0, 1, 3], printer.retries)}
+          </div>
+          <div class="settings-row">
+            <div>Reconnect automatically<small>Re-attach when the printer drops out</small></div>
+            <div class="switch${printer.autoReconnect ? " on" : ""}" data-toggle="autoReconnect"><i></i></div>
+          </div>
+          <div class="settings-row">
             <div>Preview before printing<small>Shows the exact ESC/POS output</small></div>
             <div class="switch${printer.showPreview ? " on" : ""}" data-toggle="showPreview"><i></i></div>
           </div>
@@ -1718,15 +2071,16 @@
             <div class="switch${printer.autoPrintReceipt ? " on" : ""}" data-toggle="autoPrintReceipt"><i></i></div>
           </div>
           <div class="settings-row">
-            <div>Auto-send KOT to kitchen<small>Kitchen ticket prints as soon as you tap Send KOT</small></div>
+            <div>Auto-send KOT to kitchen<small>Kitchen ticket prints on Send KOT</small></div>
             <div class="switch${printer.autoPrintKot ? " on" : ""}" data-toggle="autoPrintKot"><i></i></div>
           </div>
         </div>
 
         <div class="note">
-          <b>How pairing works:</b> tap “Connect Bluetooth printer”, pick your printer from the browser's device list (e.g. <i>MTP-II</i>, <i>PT-210</i>, <i>Goojprt</i>).
-          The app scans the BLE service table for a writable characteristic and streams ESC/POS bytes in chunks.
-          If your printer needs a PIN, pair it in your phone/computer's Bluetooth settings first.
+          <b>Real pairing checklist:</b> Chrome or Edge on desktop/Android · page served over <b>https://</b> or localhost ·
+          printer switched on and in range. Tap “Scan for printer” and pick it from the browser's list — no pairing dialog needed for most BLE printers.
+          If yours asks for a PIN (0000/1234), pair it once in the OS Bluetooth settings first.
+          Classic-Bluetooth-only printers can't be reached by a browser; BLE (Bluetooth Low Energy / “BLE 4.0”) models can.
         </div>
 
         <div class="receipt-actions" style="margin-top:14px">
@@ -1734,6 +2088,7 @@
           <button class="btn-primary" data-action="sampleKot">Sample KOT</button>
         </div>
       </div>`, {slim:true});
+    renderBtLog();
   }
 
   /* ============================================================
@@ -1791,10 +2146,8 @@
     renderStats();
     openInvoice(bill, true);
     toast(`Bill #${bill.no} paid · ${money(t.total)}`);
-    if(printer.autoPrintReceipt){
-      const job = buildBillJob(bill);
-      if(printer.mode === "bt" || !printer.showPreview) sendJob(job, {title:"Bill #" + bill.no, label:"Bill #" + bill.no, silent: true});
-      else showPrintPreview(job, "Receipt · Bill #" + bill.no);
+    if(printer.autoPrintReceipt && printer.mode === "bt" && printer.char){
+      sendJob(buildBillJob(bill), {label:"Bill #" + bill.no, silent: true});
     }
   }
 
@@ -1809,7 +2162,7 @@
   });
 
   $("#grid").addEventListener("click", e => {
-    if(e.target.closest("#emptyAddItem")){ openManage(); state.manageTab = "items"; openManage(); return; }
+    if(e.target.closest("#emptyAddItem")){ state.manageTab = "items"; openManage(); return; }
     const card = e.target.closest(".card");
     if(!card) return;
     const item = itemById(card.dataset.id);
@@ -1992,6 +2345,18 @@
     }
     const pwidthBtn = e.target.closest("[data-pwidth]");
     if(pwidthBtn){ printer.width = Number(pwidthBtn.dataset.pwidth); save(); drawPrinterPanel(); return; }
+    const chunkBtn = e.target.closest("[data-pchunk]");
+    if(chunkBtn){ printer.chunk = Number(chunkBtn.dataset.pchunk); save(); drawPrinterPanel(); return; }
+    const delayBtn = e.target.closest("[data-pdelay]");
+    if(delayBtn){ printer.delay = Number(delayBtn.dataset.pdelay); save(); drawPrinterPanel(); return; }
+    const retryBtn = e.target.closest("[data-pretries]");
+    if(retryBtn){ printer.retries = Number(retryBtn.dataset.pretries); save(); drawPrinterPanel(); return; }
+    const useCharBtn = e.target.closest("[data-usechar]");
+    if(useCharBtn){
+      const c = bt.chars[Number(useCharBtn.dataset.usechar)];
+      if(c){ btUseChar(c.char); drawPrinterPanel(); }
+      return;
+    }
     const toggleBtn = e.target.closest("[data-toggle]");
     if(toggleBtn){
       const k = toggleBtn.dataset.toggle;
@@ -2004,7 +2369,9 @@
     if(!t) return;
 
     switch(t.dataset.action){
-      case "close": closeModal(); break;
+      case "close":
+        if(sheet.querySelector("#fName")){ itemForm.id = null; openManage(); break; }
+        closeModal(); break;
 
       case "addItem": {
         const it = itemDraft.item;
@@ -2083,7 +2450,16 @@
 
       /* ---- printer ---- */
       case "btConnect": connectPrinter(); break;
+      case "btReconnect": reconnectPrinter(); break;
       case "btDisconnect": disconnectPrinter(); break;
+      case "btForget": forgetPrinter(); break;
+      case "btClearLog": bt.log = []; renderBtLog(); break;
+      case "btCopyLog": {
+        const txt = bt.log.map(l => l.t.toLocaleTimeString("en-IN",{hour12:false}) + "  " + l.msg).join("\n");
+        try { await navigator.clipboard.writeText(txt); toast("Log copied"); }
+        catch(e){ toast("Copy blocked — select the text instead", "err"); }
+        break;
+      }
       case "testPrint": {
         const j = makeJob();
         j.bigText("MOMO'S CAFE", {bold:true});
@@ -2125,16 +2501,15 @@
         break;
       }
       case "btPrintJob": {
-        if(printer.mode === "bt" && printer.char && state.previewJob){
-          await sendJob(state.previewJob, {label:"Job", silent:true});
+        const job = state.previewJob;
+        if(!job) break;
+        if(printer.mode === "bt" && bt.char){
+          await sendJob(job, {label:"Job", silent:true});
           closeModal();
         } else {
-          await connectPrinter();
-          if(printer.mode === "bt" && state.previewJob) {
-            const job = state.previewJob;
-            await sendJob(job, {label:"Job", silent:true});
-            closeModal();
-          }
+          await connectPrinter();          // opens the chooser if nothing is paired yet
+          if(printer.mode === "bt" && bt.char){ await sendJob(job, {label:"Job", silent:true}); }
+          drawPrinterPanel();
         }
         break;
       }
@@ -2210,5 +2585,5 @@
   }
 })();
 </script>
-</body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6cf70724be17c1e',t:'MTc5Nzc3ODAxNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6cf70724be17c1e',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
