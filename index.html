@@ -424,6 +424,22 @@
   .switch i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:99px;background:#fff;transition:.15s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
   .switch.on i{left:21px}
   .status-pill.err{background:#fdeee9;color:#c2411f}
+  .diag{display:flex;flex-direction:column;gap:8px}
+  .diag-row{display:grid;grid-template-columns:20px 1fr;gap:9px;align-items:start}
+  .diag-ic{
+    width:18px;height:18px;border-radius:99px;display:grid;place-items:center;
+    font-size:10px;font-weight:900;margin-top:1px;
+  }
+  .diag-ic.ok{background:#e6f6ee;color:#1a8a5f}
+  .diag-ic.bad{background:#fdeee9;color:#c2411f}
+  .diag-lbl{font-size:11.5px;font-weight:750;color:#3f362e;line-height:1.3}
+  .diag-det{font-size:10.5px;color:#8b7d6f;line-height:1.45;margin-top:1px}
+  .receipt-links{
+    display:flex;gap:8px;align-items:center;justify-content:center;
+    margin-top:10px;font-size:11px;color:#b0a294;font-weight:650;
+  }
+  .receipt-links button{font-size:11px;font-weight:700;color:#8a7d6f;text-decoration:underline;transition:.13s}
+  .receipt-links button:hover{color:var(--chili)}
   .pc-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;font-weight:750;color:#4a3f36;margin-bottom:9px}
   .bt-log{
     background:#1c1815;color:#cfc4b6;border-radius:12px;padding:10px 12px;
@@ -447,6 +463,12 @@
   .prop.on{background:#e6f6ee;color:#1a8a5f}
   .note{font-size:11px;color:var(--muted);line-height:1.55;background:#faf5ec;border:1px solid #efe4d3;border-radius:11px;padding:11px 13px}
   .note b{color:#5c4f44}
+  .warn-note{
+    background:#fff6e6;border:1px solid #f0dcb4;color:#7a5a1c;border-radius:12px;
+    padding:12px 14px;font-size:11.5px;line-height:1.55;margin-bottom:14px;
+  }
+  .warn-note b{color:#5f4413;display:block;margin-bottom:2px;font-size:12px}
+  .warn-note button{display:inline-block;margin-top:8px;font-size:11.5px;font-weight:750;color:#b4620f;text-decoration:underline}
 
   /* print preview */
   .preview{
@@ -465,6 +487,20 @@
   }
   .toast.show{opacity:1;transform:translate(-50%,0)}
   .toast.err{background:#8f2b12}
+
+  /* ---------- system print (any OS-installed printer) ---------- */
+  #sysPrint{display:none}
+  @media print{
+    @page{margin:4mm}
+    body.sysprinting{background:#fff !important;padding:0 !important}
+    body.sysprinting > *:not(#sysPrint){display:none !important}
+    body.sysprinting #sysPrint{
+      display:block !important;width:58mm;margin:0;
+      font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+      font-size:10.5px;line-height:1.45;color:#000;
+    }
+    body.sysprinting #sysPrint pre{margin:0;font:inherit;white-space:pre-wrap;word-break:break-word}
+  }
 
   /* ---------- print ---------- */
   @media print{
@@ -648,6 +684,7 @@
   <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
 </div>
 <div class="toast" id="toast"></div>
+<div id="sysPrint"></div>
 
 <script>
 (function(){
@@ -774,6 +811,7 @@
     delay: 10,            // ms between chunks
     retries: 1,           // re-writes per failed chunk
     autoReconnect: true,
+    baud: 9600,            // USB / serial printers
     autoPrintReceipt: true,
     autoPrintKot: false,
     showPreview: true
@@ -822,7 +860,7 @@
       printer: {width: printer.width, showPreview: printer.showPreview,
                 autoPrintReceipt: printer.autoPrintReceipt, autoPrintKot: printer.autoPrintKot,
                 allDevices: printer.allDevices, chunk: printer.chunk, delay: printer.delay,
-                retries: printer.retries, autoReconnect: printer.autoReconnect,
+                retries: printer.retries, autoReconnect: printer.autoReconnect, baud: printer.baud,
                 charUuid: printer.charUuid, deviceId: printer.deviceId}
     });
   }
@@ -849,6 +887,7 @@
       if(typeof P.autoPrintKot === "boolean") printer.autoPrintKot = P.autoPrintKot;
       if(typeof P.allDevices === "boolean") printer.allDevices = P.allDevices;
       if(typeof P.autoReconnect === "boolean") printer.autoReconnect = P.autoReconnect;
+      if(P.baud) printer.baud = P.baud;
       if(P.chunk) printer.chunk = P.chunk;
       if(typeof P.delay === "number") printer.delay = P.delay;
       if(typeof P.retries === "number") printer.retries = P.retries;
@@ -1228,6 +1267,11 @@
             ? `<button class="btn-primary" data-action="newOrder">New order</button>`
             : `<button class="btn-outline" data-action="close">Close</button>`}
         </div>
+        <div class="receipt-links">
+          <button data-action="sysPrintBill" data-no="${bill.no}">Print via system dialog</button>
+          <span>·</span>
+          <button data-action="openPrinter">Printer settings</button>
+        </div>
       </div>
     `);
   }
@@ -1486,8 +1530,22 @@
   const bt = {
     state: "idle",       // idle | requesting | connecting | discovering | ready | printing | error
     device: null, server: null, char: null, name: "", id: "",
-    chars: [], services: [], log: [], progress: 0, manualOff: false
+    chars: [], services: [], log: [], progress: 0, manualOff: false, diag: null, diagRunning: false
   };
+
+  // USB / RS-232 thermal printers through Web Serial (Chrome desktop)
+  const serial = { port:null, writer:null, open:false, baud:9600, name:"" };
+
+  function hasPrinter(){
+    if(printer.mode === "bt") return !!bt.char;
+    if(printer.mode === "serial") return !!serial.writer;
+    return false;
+  }
+  function printerLabel(){
+    if(printer.mode === "bt" && bt.name) return bt.name;
+    if(printer.mode === "serial" && serial.name) return serial.name;
+    return "";
+  }
 
   const BT_STATES = {
     idle:        {label:"Not connected", sub:"Demo mode — jobs render as previews you can download", cls:"demo"},
@@ -1533,6 +1591,20 @@
     if(pct) pct.textContent = bt.state === "printing" ? "Sending " + Math.round(p * 100) + "%" : pct.textContent;
   }
 
+  function btErrorHint(err){
+    const name = (err && err.name) || "";
+    const map = {
+      NotFoundError: "No device chosen, or nothing in range. Wake the printer, keep it within a metre, and make sure no phone/PC is already connected to it.",
+      SecurityError: "The browser blocked Bluetooth for this page. Open the app in its own tab over https:// — embedded preview frames are not allowed.",
+      NotSupportedError: "This machine has no usable Bluetooth adapter. Turn Bluetooth on, or plug the printer in over USB.",
+      NetworkError: "The printer refused the GATT connection. Power-cycle it, disconnect it from other devices, then retry.",
+      InvalidStateError: "Another Bluetooth operation is still running. Wait a second and try again.",
+      AbortError: "The Bluetooth operation was aborted — try again.",
+      UnknownError: "Unknown GATT error — often a Classic-Bluetooth-only printer, which no browser can reach. Use USB or System print."
+    };
+    return map[name] || "";
+  }
+
   function labelForService(uuid){
     const k = KNOWN_SERVICES.find(x => x.svc === uuid);
     if(k) return k.label;
@@ -1569,7 +1641,7 @@
   }
 
   function updateBtDot(){
-    const on = !!bt.char && (bt.state === "ready" || bt.state === "printing");
+    const on = hasPrinter();
     const dot = document.getElementById("btDot");
     if(dot) dot.classList.toggle("on", on);
   }
@@ -1642,9 +1714,10 @@
       toast(`Connected to ${bt.name}`);
     } catch(err){
       const m = String(err && err.message || err);
-      btLog("Connection failed: " + m, "err");
+      const hint = btErrorHint(err);
+      btLog("Connection failed: " + m + (hint ? " — " + hint : ""), "err");
       setBtState("error", "Connection failed");
-      toast("Connection failed: " + m.slice(0, 60), "err");
+      toast(hint ? hint.slice(0, 90) : "Connection failed: " + m.slice(0, 60), "err");
     }
   }
 
@@ -1680,9 +1753,12 @@
         btLog("Chooser closed — no device selected.", "warn");
         setBtState(bt.char ? "ready" : "idle");
       } else {
-        btLog("Scan failed: " + m, "err");
+        const hint = btErrorHint(err);
+        btLog("Scan failed: " + m + (hint ? " — " + hint : ""), "err");
         setBtState("error", "Scan failed");
-        toast("Scan failed: " + m.slice(0, 60), "err");
+        toast(hint ? hint.slice(0, 90) : "Scan failed: " + m.slice(0, 60), "err");
+        bt.diag = null;
+        refreshDiagnostics();
       }
     }
   }
@@ -1912,18 +1988,155 @@
     return new Uint8Array(out);
   }
 
+  /* ------------------------------------------------------------
+     USB / SERIAL PRINTER  (Web Serial — Chrome / Edge desktop)
+     ------------------------------------------------------------ */
+  async function connectSerial(){
+    if(!("serial" in navigator)){
+      toast("Web Serial isn't available — use Chrome or Edge on desktop", "err");
+      btLog("Web Serial API missing: this browser can't talk to a USB printer.", "err");
+      if(isBtPanelOpen()) drawPrinterPanel();
+      return;
+    }
+    if(!window.isSecureContext){
+      toast("USB printing needs https:// or localhost", "err");
+      return;
+    }
+    try{
+      const port = await navigator.serial.requestPort();
+      await port.open({baudRate: printer.baud, dataBits:8, stopBits:1, parity:"none", flowControl:"none"});
+      serial.port = port;
+      serial.writer = port.writable.getWriter();
+      serial.open = true;
+      serial.name = "USB / serial printer · " + printer.baud + " baud";
+      printer.mode = "serial";
+      btLog(`USB printer opened at ${printer.baud} baud.`, "ok");
+      toast("USB printer connected");
+      updateBtDot();
+      drawPrinterPanel();
+    } catch(err){
+      const m = String(err && err.message || err);
+      btLog("USB connect failed: " + m, "err");
+      toast("USB connect failed: " + m.slice(0, 64), "err");
+      if(isBtPanelOpen()) drawPrinterPanel();
+    }
+  }
+
+  async function serialWriteBytes(bytes){
+    if(!serial.writer) throw new Error("USB printer not connected");
+    const chunk = 512;
+    let sent = 0;
+    setBtProgress(0);
+    while(sent < bytes.length){
+      const part = bytes.slice(sent, sent + chunk);
+      await serial.writer.write(part);
+      sent += part.length;
+      setBtProgress(sent / bytes.length);
+      await sleep(8);
+    }
+    await sleep(120);
+  }
+
+  async function disconnectSerial(){
+    try { if(serial.writer) serial.writer.releaseLock(); } catch(e){}
+    try { if(serial.port) await serial.port.close(); } catch(e){}
+    serial.writer = null; serial.port = null; serial.open = false; serial.name = "";
+    if(printer.mode === "serial") printer.mode = "demo";
+    updateBtDot(); save();
+    btLog("USB printer disconnected.", "warn");
+    if(isBtPanelOpen()) drawPrinterPanel();
+  }
+
+  /* ------------------------------------------------------------
+     DIAGNOSTICS — tells you exactly why a connection can't happen
+     ------------------------------------------------------------ */
+  async function runDiagnostics(){
+    const inFrame = (() => { try { return window.self !== window.top; } catch(e){ return true; } })();
+    let policy = "unknown";
+    try {
+      const pp = document.featurePolicy || document.permissionsPolicy || (document.permissions && document.permissions.policy);
+      if(pp && pp.allowsFeature) policy = pp.allowsFeature("bluetooth") ? "allowed" : "blocked";
+    } catch(e){}
+    let adapter = null;
+    try {
+      if(navigator.bluetooth && navigator.bluetooth.getAvailability){
+        adapter = await navigator.bluetooth.getAvailability();
+      }
+    } catch(e){ adapter = false; }
+
+    const btOk = !!navigator.bluetooth && window.isSecureContext && (!inFrame || policy === "allowed");
+    return [
+      {ok: window.isSecureContext, label:"Secure context",
+       detail: window.isSecureContext ? location.protocol + " · OK" : "Open over https:// or localhost"},
+      {ok: !!navigator.bluetooth, label:"Web Bluetooth API",
+       detail: navigator.bluetooth ? "Available in this browser" : "Missing — use Chrome or Edge (Safari/Firefox have none)"},
+      {ok: !inFrame || policy === "allowed", label:"Embedded page",
+       detail: inFrame ? "Inside an iframe · bluetooth " + policy + " — open the app in its own tab" : "Top-level tab · OK"},
+      {ok: adapter !== false, label:"Bluetooth adapter",
+       detail: adapter === null ? "Couldn't query — press Scan and watch the log" : adapter ? "Powered on" : "Off or missing — switch Bluetooth on"},
+      {ok: "serial" in navigator, label:"USB / serial printers",
+       detail: "serial" in navigator ? "Web Serial available — plug the printer in via USB" : "Needs Chrome or Edge on desktop"},
+      {ok: btOk, label:"Bluetooth ready",
+       detail: btOk ? "You can pair a BLE printer now" : "Fix the red rows above first"}
+    ];
+  }
+
+  async function refreshDiagnostics(){
+    if(bt.diagRunning) return;
+    bt.diagRunning = true;
+    bt.diag = await runDiagnostics();
+    bt.diagRunning = false;
+    if(isBtPanelOpen()) drawPrinterPanel();
+  }
+
+  function diagHtml(){
+    if(!bt.diag) return `<div class="bt-hint">Running checks…</div>`;
+    return bt.diag.map(d => `
+      <div class="diag-row">
+        <span class="diag-ic ${d.ok ? "ok" : "bad"}">${d.ok ? "✓" : "✕"}</span>
+        <div>
+          <div class="diag-lbl">${esc(d.label)}</div>
+          <div class="diag-det">${esc(d.detail)}</div>
+        </div>
+      </div>`).join("");
+  }
+
+  /* ------------------------------------------------------------
+     SYSTEM PRINT — any printer installed in the OS
+     (works with Classic-Bluetooth printers too)
+     ------------------------------------------------------------ */
+  function printViaSystem(text){
+    const el = document.getElementById("sysPrint");
+    if(!el) return toast("System print unavailable", "err");
+    el.innerHTML = "<pre>" + esc(text) + "</pre>";
+    document.body.classList.add("sysprinting");
+    setTimeout(() => {
+      window.print();
+      setTimeout(() => document.body.classList.remove("sysprinting"), 800);
+    }, 40);
+  }
+
   async function sendJob(job, opts){
     opts = opts || {};
-    if(printer.mode === "bt" && bt.char){
+    if(hasPrinter()){
+      const viaBt = printer.mode === "bt";
       try {
-        setBtState("printing", `Printing “${opts.label || "job"}” — ${job.lines.length} lines…`);
-        await btWriteBytes(jobToBytes(job));
-        btLog("Print job acknowledged by the printer.", "ok");
-        setBtState("ready", "Print sent");
+        if(viaBt){
+          setBtState("printing", `Printing “${opts.label || "job"}” — ${job.lines.length} lines…`);
+          await btWriteBytes(jobToBytes(job));
+          btLog("Print job acknowledged by the printer.", "ok");
+          setBtState("ready", "Print sent");
+        } else {
+          btLog(`Printing “${opts.label || "job"}” over USB/serial — ${job.lines.length} lines…`, "");
+          await serialWriteBytes(jobToBytes(job));
+          btLog("Print job sent to the USB printer.", "ok");
+          if(isBtPanelOpen()) drawPrinterPanel();
+        }
         toast(opts.label ? opts.label + " printed" : "Printed");
       } catch(err){
         btLog("Print failed: " + (err.message || err), "err");
-        setBtState("error", "Print failed");
+        if(viaBt) setBtState("error", "Print failed");
+        else if(isBtPanelOpen()) drawPrinterPanel();
         toast("Print failed: " + String(err.message || err).slice(0, 60), "err");
       }
       return;
@@ -1938,67 +2151,87 @@
     const text = jobToText(job);
     openModal(`
       <div class="sheet-head">
-        <div><h3>${esc(title)}</h3><p>${printer.mode === "bt" && bt.char ? "Printer ready — send it straight through." : "Demo printer — this is exactly what your thermal printer will output."}</p></div>
+        <div><h3>${esc(title)}</h3><p>${hasPrinter() ? "Printer ready — send it straight through." : "Demo printer — this is exactly what your thermal printer will output."}</p></div>
         <button class="x" data-action="close" aria-label="Close">✕</button>
       </div>
       <div class="sheet-body">
         <div class="preview${job.width > 40 ? " big" : ""}" id="previewBox">${esc(text)}</div>
         <div class="receipt-actions">
           <button class="btn-secondary" data-action="downloadJob">Download .txt</button>
-          <button class="btn-primary" data-action="btPrintJob">${printer.mode === "bt" && bt.char ? "Send to printer" : "Pair printer"}</button>
+          <button class="btn-primary" data-action="btPrintJob">${hasPrinter() ? "Send to printer" : "Pair printer"}</button>
         </div>
         <div class="note" style="margin-top:12px">Paper width ${printer.width === 32 ? "58 mm (32 chars)" : "80 mm (48 chars)"} · ESC/POS · ${job.lines.length} lines</div>
       </div>`, {slim:true});
   }
 
   function drawPrinterPanel(note){
-    const s = BT_STATES[bt.state] || BT_STATES.idle;
-    const connected = !!bt.char && printer.mode === "bt";
+    const connected = hasPrinter();
+    const st = (!connected && !bt.char && bt.state === "ready") ? BT_STATES.idle : (BT_STATES[bt.state] || BT_STATES.idle);
     const supported = !!navigator.bluetooth;
     const secure = window.isSecureContext;
+    const serialSupported = ("serial" in navigator);
+    const linkName = printerLabel();
+    const pillLabel = connected ? (printer.mode === "serial" ? "USB linked" : "Connected") : st.label;
+    const pillCls = connected ? "on" : (bt.state === "error" ? "err" : "demo");
     const sub = note || (connected
-      ? `${bt.name} · ESC/POS ready`
+      ? `${linkName} · ${printer.width === 32 ? "58 mm" : "80 mm"} paper`
+      : !secure ? "This page isn't a secure context — Bluetooth and USB need https:// or localhost"
       : !supported ? "This browser has no Web Bluetooth — use Chrome or Edge"
-      : !secure ? "Bluetooth needs https:// or localhost"
-      : s.sub);
+      : st.sub);
 
     const seg = (key, vals, cur, fmt) => `
-      <div class="seg">
-        ${vals.map(v => `<button data-${key}="${v}" class="${v === cur ? "active" : ""}">${fmt ? fmt(v) : v}</button>`).join("")}
-      </div>`;
+      <div class="seg">${vals.map(v => `<button data-${key}="${v}" class="${v === cur ? "active" : ""}">${fmt ? fmt(v) : v}</button>`).join("")}</div>`;
 
     openModal(`
       <div class="sheet-head">
-        <div><h3>Printer &amp; Bluetooth</h3><p>Pair a BLE thermal printer to print bills and kitchen tickets (KOT).</p></div>
+        <div><h3>Printer &amp; Bluetooth</h3><p>Pair a BLE thermal printer, plug in a USB one, or print through the OS.</p></div>
         <button class="x" data-action="close" aria-label="Close">✕</button>
       </div>
       <div class="sheet-body">
 
         <div class="printer-card">
           <div class="pc-top">
-            <div class="pc-icon">🖨️</div>
+            <div class="pc-icon">${connected ? (printer.mode === "serial" ? "🔌" : "🖨️") : "🖨️"}</div>
             <div style="min-width:0">
-              <div class="pc-name">${connected ? esc(bt.name) : "No printer connected"}</div>
+              <div class="pc-name">${connected ? esc(linkName) : "No printer connected"}</div>
               <div class="pc-sub">${esc(sub)}</div>
             </div>
-            <span class="status-pill ${s.cls}">${s.label}</span>
+            <span class="status-pill ${pillCls}">${pillLabel}</span>
           </div>
           <div class="printer-actions">
             ${connected
-              ? `<button class="btn-mini danger" data-action="btDisconnect">Disconnect</button>
-                 <button class="btn-mini" data-action="btReconnect">Reconnect</button>`
-              : `<button class="btn-mini dark" data-action="btConnect">${bt.device ? "Reconnect / scan" : "Scan for printer"}</button>`}
-            ${bt.device && !connected ? `<button class="btn-mini" data-action="btForget">Forget device</button>` : ""}
+              ? (printer.mode === "serial"
+                  ? `<button class="btn-mini danger" data-action="usbDisconnect">Disconnect USB</button>`
+                  : `<button class="btn-mini danger" data-action="btDisconnect">Disconnect</button>
+                     <button class="btn-mini" data-action="btReconnect">Reconnect</button>`)
+              : `<button class="btn-mini dark" data-action="btConnect">Scan for printer</button>
+                 ${serialSupported ? `<button class="btn-mini" data-action="usbConnect">USB printer</button>` : ""}`}
             <button class="btn-mini" data-action="testPrint">Test print</button>
+            ${bt.device && !connected && printer.mode !== "serial" ? `<button class="btn-mini" data-action="btForget">Forget</button>` : ""}
           </div>
           <div class="bt-bar"><i id="btBar" style="width:${Math.round((bt.progress || 0) * 100)}%"></i></div>
           <div class="bt-hint" id="btPct">
             ${bt.state === "printing" ? "Sending " + Math.round((bt.progress || 0) * 100) + "%"
-              : connected ? "Connected · " + bt.chars.length + " writable characteristic(s)"
-              : !supported ? "Web Bluetooth unavailable"
+              : connected ? "Ready · " + (printer.mode === "serial" ? "USB/ESC-POS" : "BLE/ESC-POS")
+              : !supported ? "Web Bluetooth unavailable in this browser"
               : !secure ? "Insecure context"
-              : "Idle · demo mode"}
+              : "Idle · jobs go to the preview"}
           </div>
+        </div>
+
+        ${(() => { try { return window.self !== window.top; } catch(e){ return true; } })() ? `
+        <div class="warn-note">
+          <b>This page is running inside an embedded frame.</b> Browsers block Bluetooth (and USB) here,
+          so the scan button can't open a device chooser.
+          <button data-action="openTab">Open the POS in its own tab →</button>
+        </div>` : ""}
+
+        <div class="printer-card">
+          <div class="pc-row">
+            <span>Why isn't it connecting?</span>
+            <button class="btn-mini" data-action="runDiag">Re-check</button>
+          </div>
+          <div class="diag">${diagHtml()}</div>
         </div>
 
         <div class="printer-card">
@@ -2014,10 +2247,7 @@
 
         ${bt.chars.length ? `
         <div class="printer-card">
-          <div class="pc-row">
-            <span>Write characteristic</span>
-            <span style="font-size:10.5px;color:#8b7d6f">${bt.chars.length} found</span>
-          </div>
+          <div class="pc-row"><span>Write characteristic</span><span style="font-size:10.5px;color:#8b7d6f">${bt.chars.length} found</span></div>
           ${bt.chars.map((c, i) => `
             <div class="char-row">
               <div style="min-width:0">
@@ -2041,6 +2271,10 @@
               <button data-pwidth="32" class="${printer.width === 32 ? "active" : ""}">58 mm</button>
               <button data-pwidth="48" class="${printer.width === 48 ? "active" : ""}">80 mm</button>
             </div>
+          </div>
+          <div class="settings-row">
+            <div>USB baud rate<small>9600 · 19200 · 38400 · 115200</small></div>
+            ${seg("baud", [9600, 19200, 38400, 115200], printer.baud)}
           </div>
           <div class="settings-row">
             <div>Show all Bluetooth devices<small>Off = only names that look like printers</small></div>
@@ -2077,18 +2311,22 @@
         </div>
 
         <div class="note">
-          <b>Real pairing checklist:</b> Chrome or Edge on desktop/Android · page served over <b>https://</b> or localhost ·
-          printer switched on and in range. Tap “Scan for printer” and pick it from the browser's list — no pairing dialog needed for most BLE printers.
-          If yours asks for a PIN (0000/1234), pair it once in the OS Bluetooth settings first.
-          Classic-Bluetooth-only printers can't be reached by a browser; BLE (Bluetooth Low Energy / “BLE 4.0”) models can.
+          <b>If the scan does nothing at all,</b> open this page in its own Chrome tab over <b>https://</b> (or localhost) —
+          Bluetooth is blocked inside embedded preview frames. <b>If the printer never shows up,</b> it is either switched off,
+          already connected to another device, or a Classic-Bluetooth-only model a browser can't reach — use the USB port or
+          “System print” instead.
         </div>
 
         <div class="receipt-actions" style="margin-top:14px">
-          <button class="btn-secondary" data-action="sampleBill">Sample receipt</button>
-          <button class="btn-primary" data-action="sampleKot">Sample KOT</button>
+          <button class="btn-secondary" data-action="sysPrintTest">System print</button>
+          <button class="btn-primary" data-action="sampleBill">Sample receipt</button>
+        </div>
+        <div class="receipt-actions" style="margin-top:9px">
+          <button class="btn-outline" data-action="sampleKot" style="width:100%">Sample KOT</button>
         </div>
       </div>`, {slim:true});
     renderBtLog();
+    if(!bt.diag && !bt.diagRunning) refreshDiagnostics();
   }
 
   /* ============================================================
@@ -2110,7 +2348,7 @@
     save();
     renderCart();
     const job = buildKOTJob(kot);
-    if(printer.autoPrintKot || printer.mode === "bt"){
+    if(printer.autoPrintKot || hasPrinter()){
       sendJob(job, {title: "KOT #" + kot.no, label: "KOT #" + kot.no});
     } else if(!silent){
       toast(`KOT #${kot.no} ready for the kitchen`);
@@ -2146,7 +2384,7 @@
     renderStats();
     openInvoice(bill, true);
     toast(`Bill #${bill.no} paid · ${money(t.total)}`);
-    if(printer.autoPrintReceipt && printer.mode === "bt" && printer.char){
+    if(printer.autoPrintReceipt && hasPrinter()){
       sendJob(buildBillJob(bill), {label:"Bill #" + bill.no, silent: true});
     }
   }
@@ -2294,7 +2532,7 @@
     const pBtn = e.target.closest("[data-bprint]");
     if(pBtn){
       const b = state.bills.find(x => String(x.no) === pBtn.dataset.bprint);
-      if(b){ const job = buildBillJob(b); if(printer.mode === "bt") sendJob(job, {title:"Bill #" + b.no, label:"Receipt"}); else showPrintPreview(job, "Receipt · Bill #" + b.no); }
+      if(b){ const job = buildBillJob(b); if(hasPrinter()) sendJob(job, {title:"Bill #" + b.no, label:"Receipt"}); else showPrintPreview(job, "Receipt · Bill #" + b.no); }
       return;
     }
     const vdBtn = e.target.closest("[data-bvoid]");
@@ -2345,6 +2583,12 @@
     }
     const pwidthBtn = e.target.closest("[data-pwidth]");
     if(pwidthBtn){ printer.width = Number(pwidthBtn.dataset.pwidth); save(); drawPrinterPanel(); return; }
+    const baudBtn = e.target.closest("[data-baud]");
+    if(baudBtn){
+      printer.baud = Number(baudBtn.dataset.baud); save(); drawPrinterPanel();
+      if(hasPrinter() && printer.mode === "serial") toast("Baud saved — reconnect USB to apply");
+      return;
+    }
     const chunkBtn = e.target.closest("[data-pchunk]");
     if(chunkBtn){ printer.chunk = Number(chunkBtn.dataset.pchunk); save(); drawPrinterPanel(); return; }
     const delayBtn = e.target.closest("[data-pdelay]");
@@ -2391,7 +2635,7 @@
         const b = state.bills.find(x => String(x.no) === t.dataset.no);
         if(!b) break;
         const job = buildBillJob(b);
-        if(printer.mode === "bt") sendJob(job, {title:"Bill #" + b.no, label:"Receipt"});
+        if(hasPrinter()) sendJob(job, {title:"Bill #" + b.no, label:"Receipt"});
         else showPrintPreview(job, "Receipt · Bill #" + b.no);
         break;
       }
@@ -2400,7 +2644,7 @@
 
       case "dayReport": {
         const job = buildDayReportJob();
-        if(printer.mode === "bt") sendJob(job, {title:"Day close", label:"Day report"});
+        if(hasPrinter()) sendJob(job, {title:"Day close", label:"Day report"});
         else showPrintPreview(job, "Day close report");
         break;
       }
@@ -2453,6 +2697,26 @@
       case "btReconnect": reconnectPrinter(); break;
       case "btDisconnect": disconnectPrinter(); break;
       case "btForget": forgetPrinter(); break;
+      case "openPrinter": bt.diag = null; drawPrinterPanel(); break;
+      case "openTab": {
+        try {
+          const w = window.open(location.href, "_blank", "noopener");
+          if(!w) throw new Error("blocked");
+          toast("Opened in a new tab — pair the printer there");
+        } catch(e){
+          toast("Pop-up blocked. Copy the page URL into a new Chrome tab.", "err");
+        }
+        break;
+      }
+      case "usbConnect": connectSerial(); break;
+      case "usbDisconnect": await disconnectSerial(); break;
+      case "runDiag": bt.diag = null; refreshDiagnostics(); break;
+      case "sysPrintTest": printViaSystem(jobToText(buildDayReportJob())); break;
+      case "sysPrintBill": {
+        const b = state.bills.find(x => String(x.no) === t.dataset.no) || state.lastBill;
+        if(b) printViaSystem(jobToText(buildBillJob(b)));
+        break;
+      }
       case "btClearLog": bt.log = []; renderBtLog(); break;
       case "btCopyLog": {
         const txt = bt.log.map(l => l.t.toLocaleTimeString("en-IN",{hour12:false}) + "  " + l.msg).join("\n");
@@ -2467,12 +2731,12 @@
         j.hr("=");
         j.lr("Paper", printer.width === 32 ? "58 mm" : "80 mm");
         j.lr("Time", clockTime(new Date()));
-        j.lr("Mode", printer.mode === "bt" ? "Bluetooth" : "Demo");
+        j.lr("Mode", printer.mode === "bt" ? "Bluetooth" : printer.mode === "serial" ? "USB/Serial" : "Demo");
         j.hr("-");
         j.center("If you can read this,");
         j.center("your printer is ready.");
         j.blank(2);
-        if(printer.mode === "bt") sendJob(j.job, {title:"Test print", label:"Test print"});
+        if(hasPrinter()) sendJob(j.job, {title:"Test print", label:"Test print"});
         else showPrintPreview(j.job, "Test print");
         break;
       }
@@ -2485,7 +2749,7 @@
           t:{sub:260, fee:0, disc:0, gst:13, total:273}
         };
         const job = buildBillJob(b);
-        if(printer.mode === "bt") sendJob(job, {title:"Sample receipt", label:"Sample receipt"});
+        if(hasPrinter()) sendJob(job, {title:"Sample receipt", label:"Sample receipt"});
         else showPrintPreview(job, "Sample receipt");
         break;
       }
@@ -2496,19 +2760,19 @@
                  {name:"Chicken Thukpa", qty:1, mods:["Medium"]}]
         };
         const job = buildKOTJob(k);
-        if(printer.mode === "bt") sendJob(job, {title:"Sample KOT", label:"Sample KOT"});
+        if(hasPrinter()) sendJob(job, {title:"Sample KOT", label:"Sample KOT"});
         else showPrintPreview(job, "Sample KOT");
         break;
       }
       case "btPrintJob": {
         const job = state.previewJob;
         if(!job) break;
-        if(printer.mode === "bt" && bt.char){
+        if(hasPrinter()){
           await sendJob(job, {label:"Job", silent:true});
           closeModal();
         } else {
           await connectPrinter();          // opens the chooser if nothing is paired yet
-          if(printer.mode === "bt" && bt.char){ await sendJob(job, {label:"Job", silent:true}); }
+          if(hasPrinter()){ await sendJob(job, {label:"Job", silent:true}); }
           drawPrinterPanel();
         }
         break;
@@ -2585,5 +2849,5 @@
   }
 })();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6cf70724be17c1e',t:'MTc5Nzc3ODAxNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6cf70724be17c1e',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6cf7cf18e5158c9',t:'MTc5Nzc3ODUyNg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6cf7cf18e5158c9',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
